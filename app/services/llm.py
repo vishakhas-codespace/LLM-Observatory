@@ -7,7 +7,7 @@ from groq import Groq
 
 load_dotenv(override=True)
 
-MAIN_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+MAIN_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 _client = None
 
 
@@ -43,4 +43,5 @@ def chat_json(system: str, user: str, model: str = MAIN_MODEL, temperature: floa
         except json.JSONDecodeError as e:
             last_err = e
     raise ValueError(f"Model returned invalid JSON twice: {last_err}")
+
 
