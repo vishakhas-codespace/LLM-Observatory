@@ -1,7 +1,8 @@
+from app.agents.critic import run_critic
 from app.agents.understanding import run_understanding
 from app.graph.state import GraphState
 from app.schemas.models import (
-    Claim, CriticFinding, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
+    Claim, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
 )
 
 
@@ -18,14 +19,14 @@ def understanding_node(state: GraphState) -> dict:
 
 
 def critic_node(state: GraphState) -> dict:
-    # FAKE: one placeholder finding. Real Agent 2 comes next.
+    # REAL: Agent 2 using Groq. If it fails, the pipeline continues with no findings.
     claims = state.get("claims", [])
-    finding = CriticFinding(
-        category="placeholder",
-        explanation="Fake critic finding for pipeline testing.",
-        claim_ids=[c.id for c in claims[:1]],
-    )
-    return {"critic_findings": [finding]}
+    try:
+        result = run_critic(state["request"], claims)
+        return {"critic_findings": result["findings"], "claims": result["claims"]}
+    except Exception as e:
+        print(f"[critic] failed, continuing without findings: {e}")
+        return {"critic_findings": []}
 
 
 def retrieval_node(state: GraphState) -> dict:
