@@ -1,3 +1,4 @@
+from app.agents.understanding import run_understanding
 from app.graph.state import GraphState
 from app.schemas.models import (
     Claim, CriticFinding, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
@@ -5,14 +6,19 @@ from app.schemas.models import (
 
 
 def understanding_node(state: GraphState) -> dict:
-    # FAKE: treats every sentence as a claim. Real Agent 1 comes later.
-    text = state["request"].text.replace("?", ".").replace("!", ".")
-    sentences = [s.strip() for s in text.split(".") if s.strip()]
-    return {"claims": [Claim(text=s) for s in sentences]}
+    # REAL: Agent 1 using Groq. Falls back to a sentence splitter if the call fails.
+    try:
+        result = run_understanding(state["request"])
+        return {"claims": result["claims"]}
+    except Exception as e:
+        print(f"[understanding] failed, using fallback: {e}")
+        text = state["request"].text.replace("?", ".").replace("!", ".")
+        sentences = [s.strip() for s in text.split(".") if s.strip()]
+        return {"claims": [Claim(text=s) for s in sentences]}
 
 
 def critic_node(state: GraphState) -> dict:
-    # FAKE: one placeholder finding. Real Agent 2 comes later.
+    # FAKE: one placeholder finding. Real Agent 2 comes next.
     claims = state.get("claims", [])
     finding = CriticFinding(
         category="placeholder",
