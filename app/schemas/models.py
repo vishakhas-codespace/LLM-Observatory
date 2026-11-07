@@ -54,22 +54,23 @@ class ConfidenceLabel(str, Enum):
 
 class AnalyzeRequest(BaseModel):
     mode: InputMode
-    text: str                          # the response, or the prompt in prompt mode
-    prompt: Optional[str] = None       # original prompt, if available
-    project: Optional[str] = None      # set by the SDK
-    model_name: Optional[str] = None   # which LLM produced the answer
+    text: str
+    prompt: Optional[str] = None
+    project: Optional[str] = None
+    model_name: Optional[str] = None
 
 
 class Claim(BaseModel):
     id: str = Field(default_factory=lambda: new_id("clm"))
     text: str
+    source_sentence: Optional[str] = None   # NEW (1): original sentence, for highlighting
     type: ClaimType = ClaimType.FACTUAL
     priority: Priority = Priority.NORMAL
     checkable: bool = True
 
 
 class CriticFinding(BaseModel):
-    category: str                      # e.g. vague, absolute, contradiction
+    category: str
     explanation: str
     claim_ids: list[str] = []
     severity: Priority = Priority.NORMAL
@@ -82,12 +83,13 @@ class Evidence(BaseModel):
     url: str
     domain: str
     snippet: str
+    published_date: Optional[str] = None    # NEW (5): for recency / outdated check
     retrieved_at: datetime = Field(default_factory=utc_now)
-    quality: Optional[float] = None    # 0 to 1 source-quality signal
+    quality: Optional[float] = None
 
 
 class JudgeResult(BaseModel):
-    judge_name: str                    # which model gave this verdict
+    judge_name: str
     verdict: VerdictLabel
     confidence: float = 0.5
 
@@ -97,15 +99,23 @@ class Verdict(BaseModel):
     verdict: VerdictLabel
     hallucination_type: Optional[HallucinationType] = None
     rationale: str = ""
+    uncertainty_notes: str = ""             # NEW (2): required by PDF section 8
     evidence_ids: list[str] = []
     judge_results: list[JudgeResult] = []
     judges_agree: bool = True
 
 
+class ScoreComponent(BaseModel):            # NEW (3): whole class is new
+    claim_id: str
+    value: float                            # 1.0, 0.5 or 0.0
+    weight: int                             # 1 or 2
+
+
 class ScoreReport(BaseModel):
-    credibility: float                 # 0 to 100
-    coverage: float                    # 0 to 1
+    credibility: float
+    coverage: float
     confidence: ConfidenceLabel
+    components: list[ScoreComponent] = []   # NEW (3): so score can be recomputed
     formula_version: str = "1.0"
 
 
@@ -121,9 +131,12 @@ class Report(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     mode: InputMode
     input_text: str
+    prompt: Optional[str] = None            # NEW (4)
+    project: Optional[str] = None           # NEW (4)
+    model_name: Optional[str] = None        # NEW (4)
     claims: list[Claim] = []
     critic_findings: list[CriticFinding] = []
     evidence: list[Evidence] = []
     verdicts: list[Verdict] = []
     score: Optional[ScoreReport] = None
-    metrics: RunMetrics = Field(default_factory=RunMetrics)
+    metrics: RunMetrics = Field(default_factory=RunMetrics) 
