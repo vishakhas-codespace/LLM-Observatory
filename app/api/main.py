@@ -1,9 +1,11 @@
+import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
 from app.graph.workflow import build_graph
-from app.schemas.models import AnalyzeRequest, Report
+from app.schemas.models import AnalyzeRequest, Report, RunMetrics
 from app.services import storage
 
 
@@ -17,6 +19,15 @@ app = FastAPI(title="LLM Observatory", lifespan=lifespan)
 graph = build_graph()
 
 
+def build_metrics(raw: dict, total_s: float) -> RunMetrics:
+    rate = float(os.getenv("COST_PER_1M_TOKENS", "0") or 0)
+    tokens = sum(v.get("tokens", 0) for v in raw.values())
+    latency = {k: v.get("latency_s", 0.0) for k, v in raw.items()}
+    latency["total"] = round(total_s, 3)
+    return RunMetrics(agent_latency_s=latency, tokens=tokens,
+                      cost_usd=round(tokens * rate / 1_000_000, 6))
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -24,6 +35,7 @@ def health():
 
 @app.post("/analyze", response_model=Report)
 def analyze(req: AnalyzeRequest):
+    start = time.time()
     result = graph.invoke({"request": req})
     report = Report(
         mode=req.mode,
@@ -36,6 +48,7 @@ def analyze(req: AnalyzeRequest):
         evidence=result.get("evidence", []),
         verdicts=result.get("verdicts", []),
         score=result.get("score"),
+        metrics=build_metrics(result.get("metrics", {}), time.time() - start),
     )
     storage.save_report(report, project=req.project)
     return report
