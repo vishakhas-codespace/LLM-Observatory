@@ -5,6 +5,8 @@ import time
 from dotenv import load_dotenv
 from groq import Groq
 
+from app.services.metrics import record_tokens
+
 load_dotenv(override=True)
 
 MAIN_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
@@ -25,6 +27,7 @@ def chat_json(system: str, user: str, model: str = MAIN_MODEL, temperature: floa
     """Call Groq in JSON mode. Returns {"data": dict, "tokens": int, "latency_s": float}."""
     start = time.time()
     last_err = None
+    total_tokens = 0
     for _ in range(2):
         resp = get_client().chat.completions.create(
             model=model,
@@ -35,13 +38,13 @@ def chat_json(system: str, user: str, model: str = MAIN_MODEL, temperature: floa
             temperature=temperature,
             response_format={"type": "json_object"},
         )
+        used = resp.usage.total_tokens if resp.usage else 0
+        total_tokens += used
+        record_tokens(used)
         text = resp.choices[0].message.content
         try:
             data = json.loads(text)
-            tokens = resp.usage.total_tokens if resp.usage else 0
-            return {"data": data, "tokens": tokens, "latency_s": time.time() - start}
+            return {"data": data, "tokens": total_tokens, "latency_s": time.time() - start}
         except json.JSONDecodeError as e:
             last_err = e
     raise ValueError(f"Model returned invalid JSON twice: {last_err}")
-
-
