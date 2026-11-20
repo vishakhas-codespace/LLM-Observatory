@@ -1,9 +1,10 @@
 from app.agents.critic import run_critic
 from app.agents.understanding import run_understanding
+from app.agents.verification import verify_claims
 from app.graph.state import GraphState
-from app.schemas.models import (
-    Claim, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
-)
+from app.schemas.models import Claim, ClaimType
+from app.services.retrieval import retrieve
+from app.services.scoring import compute_score
 
 
 def understanding_node(state: GraphState) -> dict:
@@ -30,26 +31,33 @@ def critic_node(state: GraphState) -> dict:
 
 
 def retrieval_node(state: GraphState) -> dict:
-    # FAKE: one placeholder source per claim. Real retrieval is Member B's job.
-    evidence = [
-        Evidence(claim_id=c.id, title="Placeholder source", url="https://example.com",
-                 domain="example.com", snippet="Placeholder evidence.", quality=0.5)
-        for c in state.get("claims", [])
-    ]
+    evidence = []
+    for c in state.get("claims", []):
+        if not c.checkable or c.type != ClaimType.FACTUAL:
+            continue
+        try:
+            evidence.extend(retrieve(c.id, c.text))
+        except Exception as e:
+            print(f"[retrieval] failed for claim {c.id}: {e}")
     return {"evidence": evidence}
 
 
 def verification_node(state: GraphState) -> dict:
-    # FAKE: marks everything supported. Real Agent 3 is Member B's job.
-    evidence = state.get("evidence", [])
-    verdicts = [
-        Verdict(claim_id=c.id, verdict=VerdictLabel.SUPPORTED, rationale="FAKE verdict.",
-                evidence_ids=[e.id for e in evidence if e.claim_id == c.id])
-        for c in state.get("claims", [])
-    ]
-    return {"verdicts": verdicts}
+    result = verify_claims(
+        state.get("claims", []),
+        state.get("evidence", []),
+        state.get("critic_findings", []),
+    )
+    for err in result["errors"]:
+        print(f"[verification] {err}")
+    return {"verdicts": result["verdicts"]}
 
 
 def scoring_node(state: GraphState) -> dict:
-    # FAKE: fixed score. Real scoring service comes later.
-    return {"score": ScoreReport(credibility=100.0, coverage=1.0, confidence=ConfidenceLabel.MEDIUM)}
+    score = compute_score(
+        state.get("claims", []),
+        state.get("verdicts", []),
+        state.get("critic_findings", []),
+        state.get("evidence", []),
+    )
+    return {"score": score}
