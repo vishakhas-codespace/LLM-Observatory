@@ -2,7 +2,12 @@ from app.agents.critic import run_critic
 from app.agents.understanding import run_understanding
 from app.graph.state import GraphState
 from app.schemas.models import (
-    Claim, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
+    Claim, ConfidenceLabel, Evidence, Priority, ScoreComponent, ScoreReport,
+    Verdict, VerdictLabel,
+)
+from app.services.scoring import (
+    FORMULA_VERSION, HIGH_PRIORITY_WEIGHT, NORMAL_WEIGHT, VERDICT_VALUES,
+    compute_score, confidence_label,
 )
 
 
@@ -51,5 +56,43 @@ def verification_node(state: GraphState) -> dict:
 
 
 def scoring_node(state: GraphState) -> dict:
-    # FAKE: fixed score. Real scoring service comes later.
-    return {"score": ScoreReport(credibility=100.0, coverage=1.0, confidence=ConfidenceLabel.MEDIUM)}
+    # REAL: deterministic score from the verdicts (formula 1.0). No LLM involved.
+    claims = state.get("claims", [])
+    verdicts = state.get("verdicts", [])
+    evidence = state.get("evidence", [])
+
+    # Only checkable claims are scored (opinions, instructions, predictions are not).
+    checkable = {c.id: c for c in claims if c.checkable}
+
+    pairs: list[tuple[str, bool]] = []
+    components: list[ScoreComponent] = []
+    for v in verdicts:
+        claim = checkable.get(v.claim_id)
+        if claim is None:
+            continue
+        name = v.verdict.value
+        is_high = claim.priority == Priority.HIGH
+        pairs.append((name, is_high))
+        if name in VERDICT_VALUES:  # unverifiable claims are not part of the score
+            components.append(ScoreComponent(
+                claim_id=v.claim_id,
+                value=VERDICT_VALUES[name],
+                weight=HIGH_PRIORITY_WEIGHT if is_high else NORMAL_WEIGHT,
+            ))
+
+    result = compute_score(pairs, checkable_total=len(checkable))
+    credibility = result["credibility"]
+    coverage = result["coverage"]
+
+    qualities = [e.quality for e in evidence if e.claim_id in checkable and e.quality is not None]
+    avg_quality = sum(qualities) / len(qualities) if qualities else None
+    judges_agree = all(v.judges_agree for v in verdicts)
+
+    label = confidence_label(coverage, avg_quality, judges_agree)
+    return {"score": ScoreReport(
+        credibility=0.0 if credibility is None else credibility,
+        coverage=coverage,
+        confidence=ConfidenceLabel(label),
+        components=components,
+        formula_version=FORMULA_VERSION,
+    )}

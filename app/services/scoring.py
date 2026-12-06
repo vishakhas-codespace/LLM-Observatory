@@ -44,3 +44,19 @@ def compute_score(
     credibility = round(100 * weighted_sum / weight_total, 1) if weight_total else None
     coverage = min(1.0, round(adjudicated / checkable_total, 3)) if checkable_total else 0.0
     return {"credibility": credibility, "coverage": coverage}
+
+def confidence_label(
+    coverage: float,
+    avg_quality: float | None,
+    judges_agree: bool,
+) -> str:
+    """Return "high", "medium" or "low".
+
+    Starting thresholds for formula 1.0. They are choices, not measurements,
+    and should be tuned after the calibration run.
+    """
+    if coverage < 0.5:
+        return "low"
+    if coverage >= 0.8 and judges_agree and avg_quality is not None and avg_quality >= 0.7:
+        return "high"
+    return "medium"
