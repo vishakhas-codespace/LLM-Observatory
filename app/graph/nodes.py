@@ -9,6 +9,7 @@ from app.services.scoring import (
     FORMULA_VERSION, HIGH_PRIORITY_WEIGHT, NORMAL_WEIGHT, VERDICT_VALUES,
     compute_score, confidence_label,
 )
+from app.services.retrieval import retrieve_evidence
 
 
 def understanding_node(state: GraphState) -> dict:
@@ -35,13 +36,13 @@ def critic_node(state: GraphState) -> dict:
 
 
 def retrieval_node(state: GraphState) -> dict:
-    # FAKE: one placeholder source per claim. Real retrieval is Member B's job.
-    evidence = [
-        Evidence(claim_id=c.id, title="Placeholder source", url="https://example.com",
-                 domain="example.com", snippet="Placeholder evidence.", quality=0.5)
-        for c in state.get("claims", [])
-    ]
-    return {"evidence": evidence}
+    # REAL: Wikipedia lookup, no API key. Claims without a result get no evidence
+    # and are marked unverifiable later. This node never raises.
+    try:
+        return {"evidence": retrieve_evidence(state.get("claims", []))}
+    except Exception as e:
+        print(f"[retrieval] failed, continuing without evidence: {e}")
+        return {"evidence": []}
 
 
 def verification_node(state: GraphState) -> dict:
