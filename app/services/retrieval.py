@@ -16,8 +16,8 @@ API_URL = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = "LLM-Observatory-capstone/0.1 (college project)"
 TIMEOUT_S = 8
 RESULTS_PER_CLAIM = 2
-MAX_CLAIMS = 8  # keeps one run fast; claims beyond this get no evidence
-EXTRACT_CHARS = 600  # intro text kept per page (also keeps the judge prompt small)
+MAX_CLAIMS = 12  # keeps one run fast; claims beyond this get no evidence
+EXTRACT_CHARS = 1200  # intro text kept per page (also keeps the judge prompt small)
 
 # A starting heuristic, not a measurement: Wikipedia is a general encyclopedia,
 # so it gets a fixed middle-high quality score.
