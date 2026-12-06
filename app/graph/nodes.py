@@ -1,5 +1,6 @@
 from app.agents.critic import run_critic
 from app.agents.understanding import run_understanding
+from app.agents.verification import run_verification
 from app.graph.state import GraphState
 from app.schemas.models import (
     Claim, ConfidenceLabel, Evidence, Priority, ScoreComponent, ScoreReport,
@@ -46,14 +47,20 @@ def retrieval_node(state: GraphState) -> dict:
 
 
 def verification_node(state: GraphState) -> dict:
-    # FAKE: marks everything supported. Real Agent 3 is Member B's job.
+    # REAL: one judge (Groq) compares each checkable claim with its evidence.
+    # Claims with no evidence are "unverifiable". If the judge fails, every claim
+    # is marked unverifiable instead of crashing the run.
+    claims = [c for c in state.get("claims", []) if c.checkable]
     evidence = state.get("evidence", [])
-    verdicts = [
-        Verdict(claim_id=c.id, verdict=VerdictLabel.SUPPORTED, rationale="FAKE verdict.",
-                evidence_ids=[e.id for e in evidence if e.claim_id == c.id])
-        for c in state.get("claims", [])
-    ]
-    return {"verdicts": verdicts}
+    try:
+        return {"verdicts": run_verification(claims, evidence)["verdicts"]}
+    except Exception as e:
+        print(f"[verification] failed, marking claims unverifiable: {e}")
+        return {"verdicts": [
+            Verdict(claim_id=c.id, verdict=VerdictLabel.UNVERIFIABLE,
+                    rationale="Verification failed, so this claim was not checked.")
+            for c in claims
+        ]}
 
 
 def scoring_node(state: GraphState) -> dict:
