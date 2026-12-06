@@ -3,10 +3,12 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 from app.graph.workflow import build_graph
 from app.schemas.models import AnalyzeRequest, Report, RunMetrics
 from app.services import storage
+from app.services.ui_adapter import parse_ui_mode, to_ui_result
 
 
 @asynccontextmanager
@@ -33,8 +35,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=Report)
-def analyze(req: AnalyzeRequest):
+def run_pipeline(req: AnalyzeRequest) -> Report:
     start = time.time()
     result = graph.invoke({"request": req})
     report = Report(
@@ -52,6 +53,23 @@ def analyze(req: AnalyzeRequest):
     )
     storage.save_report(report, project=req.project)
     return report
+
+
+@app.post("/analyze", response_model=Report)
+def analyze(req: AnalyzeRequest):
+    return run_pipeline(req)
+
+
+class UIAnalyzeRequest(BaseModel):
+    text: str = Field(min_length=1)
+    mode: str = "Verify AI Response"
+
+
+@app.post("/ui/analyze")
+def ui_analyze(req: UIAnalyzeRequest):
+    """Same pipeline as /analyze, but returns the simplified shape the Streamlit frontend reads."""
+    report = run_pipeline(AnalyzeRequest(mode=parse_ui_mode(req.mode), text=req.text))
+    return to_ui_result(report)
 
 
 @app.get("/results/{run_id}", response_model=Report)
