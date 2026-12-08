@@ -1,12 +1,14 @@
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app.graph.workflow import build_graph
-from app.schemas.models import AnalyzeRequest, Report, RunMetrics
+from app.schemas.models import AnalyzeRequest, InputMode, Report, RunMetrics, new_id
 from app.services import storage
 from app.services.ui_adapter import parse_ui_mode, to_ui_result
 
@@ -16,6 +18,8 @@ async def lifespan(app: FastAPI):
     storage.init_db()
     yield
 
+
+logger = logging.getLogger("observatory.api")
 
 app = FastAPI(title="LLM Observatory", lifespan=lifespan)
 graph = build_graph()
@@ -35,10 +39,11 @@ def health():
     return {"status": "ok"}
 
 
-def run_pipeline(req: AnalyzeRequest) -> Report:
+def run_pipeline(req: AnalyzeRequest, run_id: Optional[str] = None) -> Report:
     start = time.time()
     result = graph.invoke({"request": req})
     report = Report(
+        run_id=run_id or new_id("run"),
         mode=req.mode,
         input_text=req.text,
         prompt=req.prompt,
@@ -63,6 +68,46 @@ def analyze(req: AnalyzeRequest):
 class UIAnalyzeRequest(BaseModel):
     text: str = Field(min_length=1)
     mode: str = "Verify AI Response"
+
+
+class IngestRequest(BaseModel):
+    """What the @observe SDK sends: an AI answer, plus optional context."""
+    response: str = Field(min_length=1)
+    prompt: Optional[str] = None
+    project: Optional[str] = None
+    model_name: Optional[str] = None
+
+
+class IngestAccepted(BaseModel):
+    run_id: str
+    status: str = "accepted"
+
+
+def run_ingest_in_background(req: AnalyzeRequest, run_id: str) -> None:
+    """Runs after the response is sent. A failure is logged and never reaches the caller."""
+    try:
+        run_pipeline(req, run_id=run_id)
+    except Exception:  # noqa: BLE001
+        logger.exception("Ingest run %s failed", run_id)
+
+
+@app.post("/ingest", status_code=202, response_model=IngestAccepted)
+def ingest(req: IngestRequest, background_tasks: BackgroundTasks):
+    """Accept an answer from a connected app and verify it in the background.
+
+    Returns a run_id immediately. Read the report later from GET /results/{run_id}
+    (it returns 404 until the run has finished).
+    """
+    run_id = new_id("run")
+    analyze_req = AnalyzeRequest(
+        mode=InputMode.RESPONSE_VERIFICATION,
+        text=req.response,
+        prompt=req.prompt,
+        project=req.project,
+        model_name=req.model_name,
+    )
+    background_tasks.add_task(run_ingest_in_background, analyze_req, run_id)
+    return IngestAccepted(run_id=run_id)
 
 
 @app.post("/ui/analyze")

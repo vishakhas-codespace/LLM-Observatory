@@ -27,3 +27,29 @@ Python, LangGraph, FastAPI, Pydantic, Streamlit, SQLite, Pytest
 
 ## Status
 In development. Submission: 2 December 2026.
+
+## Connect your app (SDK)
+
+Any Python app can send its AI answers to LLM Observatory with one decorator. The SDK is the single file `app/sdk/client.py` (standard library only).
+
+```python
+from app.sdk import observe
+
+@observe(project="my-chatbot", prompt_arg="question")
+def answer(question: str) -> str:
+    ...  # your LLM call; return the answer text
+```
+
+- The answer is sent to `POST /ingest` from a background thread, so your app is never slowed down and never breaks if the Observatory is offline.
+- `POST /ingest` replies `202` with a `run_id`. The check runs in the background; read the report from `GET /results/{run_id}` (404 until it finishes) or see `GET /runs`.
+- The address defaults to `http://127.0.0.1:8000/ingest`. Change it with the `OBSERVATORY_INGEST_URL` environment variable or `@observe(url=...)`.
+
+Try it with the sample chatbot (backend must be running):
+
+```
+python -m examples.sample_chatbot "Tell me about the Eiffel Tower."
+python -m examples.sample_chatbot --offline
+```
+
+`--offline` uses a canned answer with a planted error (the tower "completed in 1925") and needs no API key.
+
