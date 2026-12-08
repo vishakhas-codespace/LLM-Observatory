@@ -5,6 +5,9 @@ objects. A claim with no search result simply gets no evidence, and the
 verification step then marks it "unverifiable". Nothing here may crash a run.
 """
 import json
+import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +21,18 @@ TIMEOUT_S = 8
 RESULTS_PER_CLAIM = 2
 MAX_CLAIMS = 12  # keeps one run fast; claims beyond this get no evidence
 EXTRACT_CHARS = 1200  # intro text kept per page (also keeps the judge prompt small)
+MAX_ATTEMPTS = 3  # a lookup is tried this many times before it counts as failed
+RETRY_STATUS = {429, 500, 502, 503, 504}  # temporary errors worth retrying
+MAX_WAIT_S = 10.0
+
+# Counts for the whole process, so a run can report how many lookups failed and why.
+lookup_stats: dict = {"failed": 0, "retried": 0, "last_error": None}
+_stats_lock = threading.Lock()
+
+
+def reset_stats() -> None:
+    with _stats_lock:
+        lookup_stats.update(failed=0, retried=0, last_error=None)
 
 # A starting heuristic, not a measurement: Wikipedia is a general encyclopedia,
 # so it gets a fixed middle-high quality score.
@@ -40,8 +55,36 @@ def parse_search_response(data: dict) -> list[dict]:
     return results
 
 
+def _retry_after(error: urllib.error.HTTPError) -> float | None:
+    try:
+        return min(float(error.headers.get("Retry-After")), MAX_WAIT_S)
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _fetch_json(url: str) -> dict:
+    """GET a URL as JSON. Temporary errors (rate limit, server error, timeout) are retried with a pause."""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS or attempt == MAX_ATTEMPTS:
+                raise
+            wait = _retry_after(e) or 1.5 * attempt
+        except Exception:  # timeout, connection reset, bad JSON
+            if attempt == MAX_ATTEMPTS:
+                raise
+            wait = 1.0 * attempt
+        with _stats_lock:
+            lookup_stats["retried"] += 1
+        time.sleep(min(wait, MAX_WAIT_S))
+    raise RuntimeError("unreachable")
+
+
 def search_wikipedia(query: str, limit: int = RESULTS_PER_CLAIM) -> list[dict]:
-    """Search Wikipedia once and return page intros. Returns [] on any failure."""
+    """Search Wikipedia and return page intros. Returns [] on failure (after retries) and counts the failure."""
     params = {
         "action": "query", "format": "json", "redirects": "1",
         "generator": "search", "gsrsearch": query, "gsrlimit": str(limit),
@@ -49,12 +92,13 @@ def search_wikipedia(query: str, limit: int = RESULTS_PER_CLAIM) -> list[dict]:
         "exchars": str(EXTRACT_CHARS), "inprop": "url",
     }
     url = API_URL + "?" + urllib.parse.urlencode(params)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-            data = json.load(response)
-    except Exception as e:  # network down, timeout, bad JSON: never crash the run
-        print(f"[retrieval] Wikipedia lookup failed: {e}")
+        data = _fetch_json(url)
+    except Exception as e:  # network down, rate limited, bad JSON: never crash the run
+        with _stats_lock:
+            lookup_stats["failed"] += 1
+            lookup_stats["last_error"] = f"{type(e).__name__}: {e}"
+        print(f"[retrieval] Wikipedia lookup failed after {MAX_ATTEMPTS} attempts: {type(e).__name__}: {e}")
         return []
     return parse_search_response(data)
 

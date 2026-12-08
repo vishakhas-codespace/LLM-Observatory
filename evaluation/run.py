@@ -101,7 +101,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="LLM Observatory calibration check")
     parser.add_argument("--limit", type=int, help="random sample of this many claims (seeded, repeatable)")
     parser.add_argument("--skip-baseline", action="store_true")
-    parser.add_argument("--delay", type=float, default=0.0, help="seconds to wait between claims (rate limits)")
+    parser.add_argument("--delay", type=float, default=1.0, help="seconds to wait between claims (be polite to Wikipedia and Groq)")
     args = parser.parse_args()
 
     data = load_claims()
@@ -113,9 +113,14 @@ def main() -> None:
               "Use these numbers to test the harness, not to report results.\n")
 
     preflight()
+    from app.services import retrieval
+
+    retrieval.reset_stats()
     results = {}
     print("Running LLM Observatory (retrieval + verification)...")
     results["LLM Observatory"] = evaluate(items, observatory_judge, delay_s=args.delay)
+    retrieval_report = dict(retrieval.lookup_stats)
+    retrieval_report["claims_without_evidence"] = sum(1 for r in results["LLM Observatory"] if r.get("evidence_found") == 0)
     if not args.skip_baseline:
         from evaluation.baseline import baseline_judge
 
@@ -127,12 +132,17 @@ def main() -> None:
     errors = {name: s["errors"] for name, s in summaries.items() if s["errors"]}
     if errors:
         report += f"\n\nClaims that failed after retries and were left out: {errors}"
+    report += (f"\n\nWikipedia lookups: {retrieval_report['failed']} failed after retries, "
+               f"{retrieval_report['retried']} needed a retry. Claims left with no evidence: "
+               f"{retrieval_report['claims_without_evidence']} of {len(items)}.")
+    if retrieval_report["last_error"]:
+        report += f"\nLast lookup error: {retrieval_report['last_error']}"
     print("\n" + report)
 
     RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     (RESULTS_DIR / f"eval_{stamp}.json").write_text(
-        json.dumps({"label_status": data["status"], "rows": results, "summaries": summaries}, indent=2), encoding="utf-8")
+        json.dumps({"label_status": data["status"], "retrieval": retrieval_report, "rows": results, "summaries": summaries}, indent=2), encoding="utf-8")
     (RESULTS_DIR / f"eval_{stamp}.md").write_text(report + "\n", encoding="utf-8")
     print(f"\nSaved to evaluation/results/eval_{stamp}.json and .md")
 

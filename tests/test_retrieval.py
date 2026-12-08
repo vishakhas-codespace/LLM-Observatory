@@ -66,3 +66,79 @@ def test_retrieval_node_never_raises(monkeypatch):
 
     monkeypatch.setattr(nodes, "retrieve_evidence", boom)
     assert nodes.retrieval_node({"claims": [Claim(text="x")]}) == {"evidence": []}
+
+
+# ---- retries and failure counting -------------------------------------------------
+
+import io
+import urllib.error
+from email.message import Message
+
+import pytest
+
+
+class FakeResponse:
+    def __init__(self, payload=b'{"query": {}}'):
+        self._payload = payload
+
+    def read(self, *args):
+        return self._payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def http_error(code, retry_after=None):
+    headers = Message()
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
+    return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(b""))
+
+
+@pytest.fixture
+def no_sleep(monkeypatch):
+    waits = []
+    monkeypatch.setattr(retrieval.time, "sleep", lambda s: waits.append(s))
+    retrieval.reset_stats()
+    return waits
+
+
+def test_rate_limit_is_retried_and_then_succeeds(monkeypatch, no_sleep):
+    answers = [http_error(429, retry_after=2), FakeResponse()]
+
+    def fake_urlopen(request, timeout):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(retrieval.urllib.request, "urlopen", fake_urlopen)
+    assert retrieval.search_wikipedia("anything") == []  # empty page list is a normal answer
+    assert no_sleep == [2.0]  # waited the time Wikipedia asked for
+    assert retrieval.lookup_stats["retried"] == 1 and retrieval.lookup_stats["failed"] == 0
+
+
+def test_a_lookup_that_keeps_failing_is_counted_with_its_reason(monkeypatch, no_sleep):
+    def fake_urlopen(request, timeout):
+        raise http_error(503)
+
+    monkeypatch.setattr(retrieval.urllib.request, "urlopen", fake_urlopen)
+    assert retrieval.search_wikipedia("anything") == []
+    assert retrieval.lookup_stats["failed"] == 1
+    assert "503" in retrieval.lookup_stats["last_error"]
+    assert len(no_sleep) == retrieval.MAX_ATTEMPTS - 1
+
+
+def test_a_permanent_error_is_not_retried(monkeypatch, no_sleep):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(1)
+        raise http_error(404)
+
+    monkeypatch.setattr(retrieval.urllib.request, "urlopen", fake_urlopen)
+    assert retrieval.search_wikipedia("anything") == []
+    assert len(calls) == 1 and no_sleep == []
