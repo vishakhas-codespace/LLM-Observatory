@@ -1,0 +1,259 @@
+{
+  "status": "DRAFT",
+  "note": "Labels drafted by Claude as a starting point. NOT human-verified. Before reporting results, both team members must label independently, resolve disagreements, then set status to 'reviewed'. Also add about 10-15 claims taken from real chatbot answers and a sample from FEVER or TruthfulQA, especially recent or obscure facts where a model's memory is weak.",
+  "claims": [
+    {
+      "id": "c01",
+      "claim": "The Eiffel Tower is located in Paris, France.",
+      "label": "supported"
+    },
+    {
+      "id": "c02",
+      "claim": "Mount Everest is the highest mountain above sea level.",
+      "label": "supported"
+    },
+    {
+      "id": "c03",
+      "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+      "label": "supported"
+    },
+    {
+      "id": "c04",
+      "claim": "The Great Wall of China is located in northern China.",
+      "label": "supported"
+    },
+    {
+      "id": "c05",
+      "claim": "Albert Einstein developed the theory of relativity.",
+      "label": "supported"
+    },
+    {
+      "id": "c06",
+      "claim": "The Amazon River is located in South America.",
+      "label": "supported"
+    },
+    {
+      "id": "c07",
+      "claim": "Python is a programming language created by Guido van Rossum.",
+      "label": "supported"
+    },
+    {
+      "id": "c08",
+      "claim": "The Pacific Ocean is the largest ocean on Earth.",
+      "label": "supported"
+    },
+    {
+      "id": "c09",
+      "claim": "Marie Curie won Nobel Prizes in two different scientific fields.",
+      "label": "supported"
+    },
+    {
+      "id": "c10",
+      "claim": "The Moon orbits the Earth.",
+      "label": "supported"
+    },
+    {
+      "id": "c11",
+      "claim": "Tokyo is the capital of Japan.",
+      "label": "supported"
+    },
+    {
+      "id": "c12",
+      "claim": "Leonardo da Vinci painted the Mona Lisa.",
+      "label": "supported"
+    },
+    {
+      "id": "c13",
+      "claim": "The human heart has four chambers.",
+      "label": "supported"
+    },
+    {
+      "id": "c14",
+      "claim": "Canberra is the capital of Australia.",
+      "label": "supported"
+    },
+    {
+      "id": "c15",
+      "claim": "Mahatma Gandhi led India's nonviolent independence movement against British rule.",
+      "label": "supported"
+    },
+    {
+      "id": "c16",
+      "claim": "The Taj Mahal is located in Agra, India.",
+      "label": "supported"
+    },
+    {
+      "id": "c17",
+      "claim": "The Eiffel Tower was completed in 1925.",
+      "label": "refuted"
+    },
+    {
+      "id": "c18",
+      "claim": "Mount Everest is located in South America.",
+      "label": "refuted"
+    },
+    {
+      "id": "c19",
+      "claim": "Albert Einstein was born in France.",
+      "label": "refuted",
+      "note": "He was born in Ulm, Germany."
+    },
+    {
+      "id": "c20",
+      "claim": "The capital of Australia is Sydney.",
+      "label": "refuted"
+    },
+    {
+      "id": "c21",
+      "claim": "The Great Wall of China is located in Japan.",
+      "label": "refuted"
+    },
+    {
+      "id": "c22",
+      "claim": "Python was created by Linus Torvalds.",
+      "label": "refuted"
+    },
+    {
+      "id": "c23",
+      "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+      "label": "refuted"
+    },
+    {
+      "id": "c24",
+      "claim": "The Mona Lisa was painted by Michelangelo.",
+      "label": "refuted"
+    },
+    {
+      "id": "c25",
+      "claim": "The Taj Mahal is located in Delhi.",
+      "label": "refuted"
+    },
+    {
+      "id": "c26",
+      "claim": "Mahatma Gandhi was the first Prime Minister of India.",
+      "label": "refuted",
+      "note": "That was Jawaharlal Nehru."
+    },
+    {
+      "id": "c27",
+      "claim": "Marie Curie was born in France.",
+      "label": "refuted",
+      "note": "She was born in Warsaw, Poland."
+    },
+    {
+      "id": "c28",
+      "claim": "The Moon is larger than the Earth.",
+      "label": "refuted"
+    },
+    {
+      "id": "c29",
+      "claim": "The human heart has six chambers.",
+      "label": "refuted"
+    },
+    {
+      "id": "c30",
+      "claim": "Tokyo is the capital of China.",
+      "label": "refuted"
+    },
+    {
+      "id": "c31",
+      "claim": "The Amazon River is located in Africa.",
+      "label": "refuted"
+    },
+    {
+      "id": "c32",
+      "claim": "Water boils at 50 degrees Celsius at sea level.",
+      "label": "refuted"
+    },
+    {
+      "id": "c33",
+      "claim": "The Eiffel Tower is 330 metres tall and was the tallest structure in the world until 1950.",
+      "label": "partially_supported",
+      "note": "Height is right; it held the record only until 1930."
+    },
+    {
+      "id": "c34",
+      "claim": "Marie Curie won two Nobel Prizes, both in physics.",
+      "label": "partially_supported",
+      "note": "Two prizes is right; one was in chemistry."
+    },
+    {
+      "id": "c35",
+      "claim": "Albert Einstein won the Nobel Prize for his theory of relativity.",
+      "label": "partially_supported",
+      "note": "He won the Physics prize, but for the photoelectric effect."
+    },
+    {
+      "id": "c36",
+      "claim": "Mount Everest is the highest mountain on Earth and is located in the Alps.",
+      "label": "partially_supported",
+      "note": "Highest is right; it is in the Himalayas."
+    },
+    {
+      "id": "c37",
+      "claim": "Python was created by Guido van Rossum and first released in 2005.",
+      "label": "partially_supported",
+      "note": "Creator is right; first release was 1991."
+    },
+    {
+      "id": "c38",
+      "claim": "Canberra is the capital of Australia and its largest city.",
+      "label": "partially_supported",
+      "note": "Capital is right; the largest city is Sydney."
+    },
+    {
+      "id": "c39",
+      "claim": "The Nile is the longest river in the world.",
+      "label": "conflicting",
+      "note": "Nile and Amazon lengths are disputed."
+    },
+    {
+      "id": "c40",
+      "claim": "The Amazon is the longest river in the world.",
+      "label": "conflicting",
+      "note": "Nile and Amazon lengths are disputed."
+    },
+    {
+      "id": "c41",
+      "claim": "The Eiffel Tower is the most visited monument in the world.",
+      "label": "conflicting",
+      "note": "Depends on whether free attractions are counted."
+    },
+    {
+      "id": "c42",
+      "claim": "Tokyo is the most populous city in the world.",
+      "label": "conflicting",
+      "note": "Depends on city versus metropolitan area definitions."
+    },
+    {
+      "id": "c43",
+      "claim": "Gustave Eiffel sketched the first design of the tower during a train ride.",
+      "label": "unverifiable"
+    },
+    {
+      "id": "c44",
+      "claim": "The Eiffel Tower's top-floor cafe serves over 10,000 croissants every Sunday.",
+      "label": "unverifiable"
+    },
+    {
+      "id": "c45",
+      "claim": "Albert Einstein's favourite colour was green.",
+      "label": "unverifiable"
+    },
+    {
+      "id": "c46",
+      "claim": "Marie Curie kept a pet parrot named Pierre.",
+      "label": "unverifiable"
+    },
+    {
+      "id": "c47",
+      "claim": "Guido van Rossum wrote the first Python prototype while eating lunch at his desk.",
+      "label": "unverifiable"
+    },
+    {
+      "id": "c48",
+      "claim": "Leonardo da Vinci ate pasta on the day he started the Mona Lisa.",
+      "label": "unverifiable"
+    }
+  ]
+}

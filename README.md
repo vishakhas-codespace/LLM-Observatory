@@ -53,3 +53,16 @@ python -m examples.sample_chatbot --offline
 
 `--offline` uses a canned answer with a planted error (the tower "completed in 1925") and needs no API key.
 
+## Evaluation (calibration check)
+
+Compares LLM Observatory against a single-LLM baseline (one model answering from memory, no evidence) on a labelled claim set in `evaluation/data/claims.json`.
+
+```
+python -m evaluation.run --limit 12     # quick trial
+python -m evaluation.run                # all claims, both systems
+```
+
+Needs `GROQ_API_KEY` in `.env` and internet access (Wikipedia). It reports accuracy, macro-F1, precision of "refuted", coverage, a confusion matrix and a stated-confidence-vs-accuracy table, and saves them to `evaluation/results/`.
+
+The labels in the file are a **DRAFT**. Both team members must label independently, resolve disagreements, then change `"status"` to `"reviewed"` before the numbers are reported as results.
+
