@@ -1,0 +1,11 @@
+.env
+.venv
+.git
+__pycache__
+*.pyc
+*.db
+tests
+evaluation
+demo_frontend
+frontend/app.py
+.vscode

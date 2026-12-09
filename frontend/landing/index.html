@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Observatory</title>
+<meta name="description" content="LLM Observatory splits an AI answer into claims, checks each against retrieved evidence, and scores its credibility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Bricolage+Grotesque:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Landing page + live frontend for LLM Observatory.
+   Served by the FastAPI backend at "/" and calls POST /analyze on the same origin.
+   Night palette: ground #080B12, ink #e8ecf6, cyan #52D9F2, violet #9875FF, verdict greens/ambers/reds */
+:root{color-scheme:dark;--bg:#080B12;--panel:#101521;--line:#1d2538;--ink:#e8ecf6;--mute:#9aa3b8;--vio:#9875FF;--cy:#52D9F2;--ok:#5EE6A0;--mid:#F5B84B;--bad:#FF5D73;--none:#7B8499}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Bricolage Grotesque',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--cy)}
+canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main,nav,footer{position:relative;z-index:1}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;background:rgba(8,11,18,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px max(5vw,16px);z-index:5}
+nav .in{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{font:400 24px/1 'Instrument Serif',Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}
+nav a.l:hover,nav a.l:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;font:500 15px 'Bricolage Grotesque',sans-serif;text-decoration:none;border:1px solid var(--cy);color:var(--bg);background:var(--cy);cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border-color:#34405e}
+.btn:hover{filter:brightness(1.1)}.btn:focus-visible,.star:focus-visible,.s:focus-visible,textarea:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.btn[disabled]{opacity:.55;cursor:progress;filter:none}
+h1{font:400 clamp(44px,7vw,84px)/1.02 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font:400 clamp(32px,4.2vw,48px)/1.05 'Instrument Serif',Georgia,serif;margin:0 0 14px;text-wrap:balance}
+h3{font:500 18px/1.3 'Bricolage Grotesque',sans-serif;margin:0 0 6px}
+.lede{font-size:clamp(17px,1.6vw,20px);color:#c4cbdb;max-width:56ch;margin:16px 0 24px}
+.sub{color:var(--mute);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end;padding-bottom:28px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.facts div{background:rgba(16,21,33,.85);padding:16px}
+.facts b{display:block;font:400 34px/1 'Instrument Serif',serif;white-space:nowrap}
+.facts span{font-size:13px;color:var(--mute)}
+.try{border:1px solid var(--line);border-radius:18px;background:radial-gradient(600px circle at 90% 0%,rgba(82,217,242,.12),transparent 70%),rgba(16,21,33,.8);padding:clamp(18px,3vw,32px)}
+.try textarea{width:100%;min-height:130px;resize:vertical;background:#05070c;color:var(--ink);border:1px solid #2a3350;border-radius:12px;padding:14px 16px;font:16px/1.55 'Bricolage Grotesque',system-ui,sans-serif}
+.try .cta{margin-top:14px;align-items:center}
+#status{font-size:14px;color:var(--mute);min-height:22px;margin-top:12px}
+#status.err{color:var(--bad)}
+.obs{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;border:1px solid var(--line);border-radius:18px;background:rgba(16,21,33,.72);backdrop-filter:blur(8px);overflow:hidden}
+.obs>section{padding:18px;min-width:0}
+.obs>section+section{border-left:1px solid var(--line)}
+.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
+.fig{position:relative;min-height:360px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.resp{line-height:1.9;font-size:15px;margin-top:14px}
+.s{cursor:pointer;padding:1px 3px;border-radius:4px;border-bottom:2px solid}
+.s.sel{background:rgba(82,217,242,.14)}
+.supported{border-color:var(--ok)}.refuted{border-color:var(--bad)}.conflicting,.partially_supported{border-color:var(--mid)}.unverifiable{border-color:var(--none);border-bottom-style:dashed}
+.star{cursor:pointer;outline:none}
+.star .halo{transition:opacity .2s}.star:hover .halo,.star.on .halo{opacity:.35}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;border:1px solid;margin:0 6px 6px 0}
+.ev{border-top:1px solid var(--line);padding:10px 0}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;border-radius:2px;background:var(--cy)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:28px;position:relative}
+.route::before{content:'';position:absolute;left:10%;right:10%;top:27px;height:2px;background:linear-gradient(90deg,var(--cy),var(--vio))}
+.stn{position:relative;padding:0 12px;text-align:left}
+.stn .dot{width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid var(--cy);display:grid;place-items:center;margin-bottom:14px;position:relative}
+.stn:nth-child(n+3) .dot{border-color:var(--vio)}
+.stn p{margin:0;color:#c4cbdb;font-size:15px}
+.tok{position:absolute;top:21px;left:10%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 14px var(--cy);animation:tr 7s linear infinite}
+@keyframes tr{from{left:10%}to{left:88%}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;align-items:start}
+.formula{font:400 clamp(20px,2.2vw,26px)/1.4 'Instrument Serif',serif;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:18px 0}
+.rows{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(16,21,33,.8)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 54px 64px 120px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}
+.row:first-child{border-top:0;color:var(--mute);font-size:13px}
+.row .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .m{height:8px;border-radius:4px;background:var(--line)}.row .m i{display:block;height:100%;border-radius:4px}
+.row.tot{background:rgba(82,217,242,.07);font-weight:500}
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:24px}
+.v{background:rgba(16,21,33,.8);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.v p{margin:0;font-size:14px;color:#c4cbdb}
+pre{overflow-x:auto;background:#05070c;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0;font:14px/1.6 ui-monospace,Consolas,monospace;color:#cfe9f2}
+.code{position:relative}.code .btn{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td code{color:var(--cy);overflow-wrap:anywhere}
+.close{text-align:left;border:1px solid var(--line);border-radius:18px;padding:clamp(24px,4vw,48px);background:radial-gradient(600px circle at 85% 0%,rgba(82,217,242,.14),transparent 70%),rgba(16,21,33,.8);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .in{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:1060px){.obs{grid-template-columns:220px minmax(0,1fr)}.obs>#insp{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:860px){.hero,.two,.close{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:minmax(0,1fr);gap:18px}.route::before{left:27px;right:auto;top:10px;bottom:10px;width:2px;height:auto;background:linear-gradient(var(--cy),var(--vio))}.stn{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:0}.stn .dot{margin:0}.tok{display:none}}
+@media(max-width:640px){.obs{grid-template-columns:minmax(0,1fr)}.obs>section+section{border-left:0;border-top:1px solid var(--line)}.fig{min-height:300px}nav a.l{display:none}.row{grid-template-columns:36px minmax(0,1fr) 44px 54px;font-size:13px}.row .m{display:none}.facts b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tok{animation:none;display:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<nav><div class="in">
+ <a class="logo" href="#top"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="#9875FF" stroke-width="1.5"/><circle cx="11" cy="11" r="5.5" fill="none" stroke="#52D9F2" stroke-width="3" stroke-dasharray="24 40" transform="rotate(-90 11 11)"/></svg>LLM Observatory</a>
+ <a class="l" href="#try">Try it live</a><a class="l" href="#how">How it works</a><a class="l" href="#score">Scoring</a><a class="l" href="#run">Run it</a>
+ <a class="btn" href="#try">Analyse text</a>
+</div></nav>
+
+<main id="top">
+<div class="band" style="padding-bottom:0"><div class="in hero">
+ <div>
+  <h1>See which parts of an AI answer hold up.</h1>
+  <p class="lede">LLM Observatory splits a model's response into single claims, checks each one against retrieved sources, and turns the result into a credibility score where every verdict traces to its evidence.</p>
+  <div class="cta"><a class="btn" href="#try">Analyse your own text</a><a class="btn g" href="#how">See the pipeline</a></div>
+ </div>
+ <div class="facts" aria-label="Figures for the run shown below">
+  <div><b id="fC">0</b><span>Credibility, of 100</span></div>
+  <div><b id="fV">0%</b><span>Coverage</span></div>
+  <div><b id="fN">0</b><span>Claims checked</span></div>
+ </div>
+</div></div>
+
+<div class="band" id="try" style="padding-top:28px;padding-bottom:0"><div class="in">
+ <div class="try">
+  <h2 style="margin-bottom:8px">Try it live</h2>
+  <p class="sub" style="margin:0 0 14px;font-size:15px">Paste an AI answer. The real pipeline splits it into claims, retrieves evidence and scores it. A run usually takes 15 to 40 seconds.</p>
+  <textarea id="inp" aria-label="AI answer to analyse" placeholder="Paste an AI-generated answer here..."></textarea>
+  <div class="cta"><button class="btn" id="go" type="button">Analyse</button><button class="btn g" id="smp" type="button">Use a sample answer</button></div>
+  <div id="status" role="status" aria-live="polite"></div>
+ </div>
+</div></div>
+
+<div class="band" style="padding-top:28px" id="report"><div class="in">
+ <div class="obs">
+  <section>
+   <p class="lbl">Credibility aperture</p>
+   <svg id="ap" viewBox="0 0 200 200" width="100%" style="max-width:190px;display:block" role="img" aria-label="Credibility and coverage rings"></svg>
+   <p class="sub" id="apsub"></p>
+   <div class="resp" id="resp"></div>
+  </section>
+  <section>
+   <p class="lbl">Claim sky: each star is one claim. Click a star to inspect it.</p>
+   <div class="fig"><svg id="sky" role="group" aria-label="Claim constellation"></svg></div>
+   <div class="legend">
+    <span><b style="background:var(--ok)"></b>Supported</span><span><b style="background:var(--mid)"></b>Partial or conflicting</span>
+    <span><b style="background:var(--bad)"></b>Refuted</span><span><b style="border:1px dashed var(--none)"></b>Unverifiable</span>
+    <span>Split star: judges disagreed</span><span><b style="border-radius:0;height:2px;width:14px;background:var(--vio);vertical-align:3px"></b>Critic flag</span>
+   </div>
+  </section>
+  <section id="insp" aria-live="polite"></section>
+ </div>
+ <p class="note" id="runnote"></p>
+</div></div>
+
+<div class="band" id="how"><div class="in">
+ <h2>Five stations between an answer and a score</h2>
+ <p class="lede" style="margin-bottom:0">The report is built so a reader never has to take the model's word, or ours. Each stage leaves a trace you can open in the inspector.</p>
+ <div class="route" aria-label="Verification pipeline">
+  <span class="tok" aria-hidden="true"></span>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7h18M4 13h12M4 19h15" stroke="#52D9F2" stroke-width="2" stroke-linecap="round"/></svg></div><div><h3>Split into claims</h3><p>The Understanding Agent breaks the response into atomic, checkable statements. Claims that matter more are marked high priority.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#52D9F2" stroke-width="2"/><path d="M16 16l6 6" stroke="#52D9F2" stroke-width="2.4" stroke-linecap="round"/></svg></div><div><h3>Gather evidence</h3><p>A retrieval service looks up sources for each claim (currently Wikipedia), keeping a snippet and a source-quality score.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 4v18M5 8h16" stroke="#9875FF" stroke-width="2" stroke-linecap="round"/><path d="M2 15l3-7 3 7a3 3 0 0 1-6 0zM18 15l3-7 3 7a3 3 0 0 1-6 0z" fill="#9875FF"/></svg></div><div><h3>Judge the evidence</h3><p>The Verification Agent rules on each claim using only the retrieved evidence. No evidence means unverifiable, never a guess.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 21V5h13l-3 4 3 4H5" fill="none" stroke="#9875FF" stroke-width="2" stroke-linejoin="round"/></svg></div><div><h3>Critic pass</h3><p>The Critic Agent flags absolute statements, missing context and reasoning links between claims.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="#1d2538" stroke-width="4"/><circle cx="13" cy="13" r="9" fill="none" stroke="#9875FF" stroke-width="4" stroke-dasharray="40 57" transform="rotate(-90 13 13)"/></svg></div><div><h3>Score</h3><p>Weighted credibility and coverage are computed by plain code from the claim data, with the formula version stamped on the report.</p></div></div>
+ </div>
+</div></div>
+
+<div class="band" id="score"><div class="in two">
+ <div>
+  <h2>A score you can recompute by hand</h2>
+  <p>Formula v1.0 counts only claims with a verdict. High-priority claims weigh double. Unverifiable claims are left out of credibility and show up as lost coverage instead, so a vague answer can't score well by saying nothing checkable.</p>
+  <div class="formula">credibility = 100 × Σ(weight × value) ÷ Σ weight<br>coverage = 100 × adjudicated ÷ all claims</div>
+  <p class="sub">Values: supported 1, partially supported 0.5, conflicting 0.5, refuted 0. Weight: high priority 2, normal 1.</p>
+ </div>
+ <div class="rows" id="rows" aria-label="Worked score for the run shown above"></div>
+</div></div>
+
+<div class="band"><div class="in">
+ <h2>A small vocabulary, used the same way everywhere</h2>
+ <div class="vocab" id="vocab"></div>
+</div></div>
+
+<div class="band" id="run"><div class="in two">
+ <div>
+  <h2>Run it yourself</h2>
+  <p>The backend is a FastAPI service. This page is served by it, so one command starts everything. Any app can also send answers to it with the <code>@observe</code> SDK.</p>
+  <div class="code" style="margin:18px 0"><pre id="cmd">uvicorn app.api.main:app --reload
+# then open http://127.0.0.1:8000</pre><button class="btn g" id="cp" type="button">Copy</button></div>
+  <p class="sub">Interactive API docs live at <code>/docs</code>. Every run is stored in SQLite and can be read back from <code>GET /results/{run_id}</code>.</p>
+ </div>
+ <div>
+  <h3 style="margin-bottom:10px">Report fields this page reads</h3>
+  <div class="scroll"><table>
+   <thead><tr><th>Field</th><th>What it holds</th></tr></thead>
+   <tbody>
+    <tr><td><code>run_id</code>, <code>mode</code>, <code>input_text</code></td><td>Which run this is and what was checked</td></tr>
+    <tr><td><code>claims[]</code></td><td>The atomic statements, priority and checkable flag</td></tr>
+    <tr><td><code>verdicts[]</code></td><td>Verdict, hallucination type, rationale and judge results per claim</td></tr>
+    <tr><td><code>evidence[]</code></td><td>Title, URL, domain, snippet and source quality per claim</td></tr>
+    <tr><td><code>critic_findings[]</code></td><td>Category, explanation and the claim ids it links</td></tr>
+    <tr><td><code>score</code></td><td>Credibility, coverage, confidence and the formula version</td></tr>
+    <tr><td><code>metrics</code></td><td>Latency in seconds, tokens and cost in USD</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</div></div>
+
+<div class="band"><div class="in close">
+ <div><h2 style="margin-bottom:8px">Stop guessing which sentence was wrong.</h2><p class="sub" style="font-size:16px;margin:0">Paste an answer, click the red star, read the source.</p></div>
+ <div class="cta"><a class="btn" href="#try">Analyse text</a><a class="btn g" href="#top">Back to the sky</a></div>
+</div></div>
+</main>
+
+<footer class="band" style="padding-block:24px"><div class="in">
+ <span>LLM Observatory: evidence-backed reliability reports for language model output.</span>
+ <span id="met"></span>
+</div></footer>
+
+<script>
+{
+// Illustrative sample report, shown until the first live run.
+const SAMPLE={run_id:"demo-0001",live:false,
+claims:[
+{id:"c1",label:"c1",text:"Apollo 11 launched on July 16, 1969.",priority:"normal",verdict:"supported",halluc:null,judges:["supported","supported"],rationale:"Launch date is documented consistently by primary sources.",evidence:[{domain:"nasa.gov",quality:.95,snippet:"Apollo 11 lifted off from Kennedy Space Center on July 16, 1969."},{domain:"britannica.com",quality:.85,snippet:"The mission launched on July 16, 1969, carrying three astronauts."}]},
+{id:"c2",label:"c2",text:"It landed on the Moon on July 20, 1969.",priority:"normal",verdict:"supported",halluc:null,judges:["supported","supported"],rationale:"Landing date matches multiple independent sources.",evidence:[{domain:"nasa.gov",quality:.95,snippet:"The lunar module touched down in the Sea of Tranquility on July 20, 1969."}]},
+{id:"c3",label:"c3",text:"Michael Collins also walked on the lunar surface.",priority:"high",verdict:"refuted",halluc:"Contradicted by evidence",judges:["refuted","refuted"],rationale:"Collins stayed in lunar orbit aboard the command module while Armstrong and Aldrin descended.",evidence:[{domain:"nasa.gov",quality:.95,snippet:"Collins remained in orbit aboard Columbia while his crewmates landed."},{domain:"history.com",quality:.7,snippet:"Only Armstrong and Aldrin walked on the Moon during Apollo 11."}]},
+{id:"c4",label:"c4",text:"The Apollo program cost about $25 billion.",priority:"normal",verdict:"conflicting",halluc:"Outdated information",judges:["supported","partially_supported"],rationale:"Estimates cluster near $25 billion in 1960s-70s dollars; adjusted figures differ widely. Judges disagreed on whether the claim states its basis.",evidence:[{domain:"planetary.org",quality:.75,snippet:"Program cost estimates are near $25.8 billion in then-year dollars."},{domain:"example-blog.net",quality:.3,snippet:"Adjusted for inflation, the total is far higher."}]},
+{id:"c5",label:"c5",text:"It was the most-watched broadcast of all time.",priority:"high",verdict:"unverifiable",halluc:null,judges:["unverifiable","unverifiable"],rationale:"Absolute superlative; no reliable source ranks all broadcasts.",evidence:[]},
+{id:"c6",label:"c6",text:"The lunar module was named Eagle.",priority:"normal",verdict:"supported",halluc:null,judges:["supported","supported"],rationale:"Well documented by primary sources.",evidence:[{domain:"nasa.gov",quality:.95,snippet:"The lunar module call sign was Eagle."}]}],
+critic:[{category:"Absolute statement",text:"Superlative with no stated basis.",claims:["c5"]},{category:"Context gap",text:"Cost figure given without a currency year.",claims:["c4"]},{category:"Reasoning link",text:"c3 conflicts with the landing narrative in c2.",claims:["c2","c3"]}],
+confidence:null,
+metrics:{latency_s:14.2,tokens:9120,cost_usd:.0041}};
+const SAMPLE_TEXT="The Eiffel Tower is in Paris, France. It was completed in 1889 for the World's Fair. The tower is 500 metres tall, which made it the tallest structure in the world until 1930.";
+
+const VAL={supported:1,partially_supported:.5,conflicting:.5,refuted:0};
+const COL={supported:'#5EE6A0',refuted:'#FF5D73',conflicting:'#F5B84B',partially_supported:'#F5B84B',unverifiable:'#7B8499'};
+const LBL={supported:'Supported',refuted:'Refuted',conflicting:'Conflicting',partially_supported:'Partially supported',unverifiable:'Unverifiable'};
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const w=c=>c.priority==='high'?2:1;
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
+const nice=s=>{s=String(s||'').replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
+let D=SAMPLE,S={credibility:0,coverage:0},sum=0,tw=0,adjN=0,sel=null,rafId=0;
+
+function compute(){
+ const adj=D.claims.filter(c=>c.verdict in VAL);
+ tw=adj.reduce((a,c)=>a+w(c),0);sum=adj.reduce((a,c)=>a+w(c)*VAL[c.verdict],0);adjN=adj.length;
+ S={credibility:tw?Math.round(100*sum/tw):0,coverage:D.claims.length?Math.round(100*adj.length/D.claims.length):0};
+}
+
+// aperture rings + hero figures
+const r1=70,r2=88,c1=2*Math.PI*r1,c2=2*Math.PI*r2,ap=$('ap');
+function ring(t){const cr=S.credibility*t,cv=S.coverage*t;
+ ap.innerHTML=`<g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round"><circle cx="100" cy="100" r="${r2}" stroke="#1d2538" stroke-width="3"/><circle cx="100" cy="100" r="${r2}" stroke="#9875FF" stroke-width="3" stroke-dasharray="${c2*cv/100} ${c2}"/><circle cx="100" cy="100" r="${r1}" stroke="#1d2538" stroke-width="10"/><circle cx="100" cy="100" r="${r1}" stroke="#52D9F2" stroke-width="10" stroke-dasharray="${c1*cr/100} ${c1}"/></g><text x="100" y="114" text-anchor="middle" fill="#e8ecf6" font-size="48" style="font-family:'Instrument Serif',serif">${Math.round(cr)}</text>`;
+ $('fC').textContent=Math.round(cr);$('fV').textContent=Math.round(cv)+'%';$('fN').textContent=Math.round(D.claims.length*t)}
+function animateRing(){cancelAnimationFrame(rafId);let t0=null;
+ if(RM){ring(1);return}
+ const tick=ts=>{t0=t0||ts;const t=Math.min((ts-t0)/1200,1);ring(1-Math.pow(1-t,3));if(t<1)rafId=requestAnimationFrame(tick)};
+ rafId=requestAnimationFrame(tick)}
+
+function drawResp(){
+ $('resp').innerHTML=D.claims.length?D.claims.map(c=>`<span class="s ${c.verdict}" id="s-${esc(c.id)}" tabindex="0" data-id="${esc(c.id)}">${esc(c.text)}</span>`).join(' '):'<span class="sub">No checkable claims were found in this text.</span>'}
+$('resp').addEventListener('click',e=>{const s=e.target.closest('.s');if(s)pick(s.dataset.id)});
+$('resp').addEventListener('keydown',e=>{const s=e.target.closest('.s');if(s&&e.key==='Enter')pick(s.dataset.id)});
+
+// claim sky, drawn at real size
+const sky=$('sky'),ys=[.5,.24,.74,.3,.78,.46];
+const split=c=>c.judges.length>1&&new Set(c.judges).size>1;
+function drawSky(){const W=sky.clientWidth,H=sky.clientHeight;if(!W||!H)return;
+ const n=D.claims.length,mx=Math.max(40,W*.09),pos={};
+ D.claims.forEach((c,i)=>pos[c.id]={x:n>1?mx+i*((W-2*mx)/(n-1)):W/2,y:24+ys[i%ys.length]*(H-70)});
+ let h='';let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(let i=0;i<Math.round(W*H/5000);i++)h+=`<circle cx="${(rnd()*W).toFixed(1)}" cy="${(rnd()*H).toFixed(1)}" r="${rnd()<.2?1.2:.6}" fill="#fff" opacity=".28"/>`;
+ D.claims.slice(1).forEach((c,i)=>{const a=pos[D.claims[i].id],b=pos[c.id];h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#2a3350"/>`});
+ D.critic.forEach(f=>{const ids=f.claims.filter(id=>pos[id]);for(let i=0;i<ids.length-1;i++){const a=pos[ids[i]],b=pos[ids[i+1]];h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#9875FF" stroke-width="1.5" stroke-dasharray="4 4"/>`}});
+ const k=(W<420||n>9)?.8:1;
+ D.claims.forEach(c=>{const p=pos[c.id],r=(c.priority==='high'?17:12)*k;let g=`<circle class="halo" r="${r+10}" fill="${COL[c.verdict]}" opacity=".14"/>`;
+  if(split(c))g+=`<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}Z" fill="${COL[c.judges[0]]}"/><path d="M0 ${-r}A${r} ${r} 0 0 0 0 ${r}Z" fill="${COL[c.judges[1]]}"/>`;
+  else if(c.verdict==='unverifiable')g+=`<circle r="${r}" fill="none" stroke="${COL.unverifiable}" stroke-width="2" stroke-dasharray="3 3"/>`;
+  else g+=`<circle r="${r}" fill="${COL[c.verdict]}"/>`;
+  g+=`<text y="${r+22}" text-anchor="middle" fill="#9aa3b8" font-size="13">${esc(c.label)}</text>`;
+  h+=`<g class="star${sel===c.id?' on':''}" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${esc((LBL[c.verdict]||c.verdict)+': '+c.text)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">${g}</g>`});
+ sky.innerHTML=h}
+sky.addEventListener('click',e=>{const g=e.target.closest('.star');if(g)pick(g.dataset.id)});
+sky.addEventListener('keydown',e=>{const g=e.target.closest('.star');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}});
+new ResizeObserver(drawSky).observe(sky);
+
+function pick(id){sel=id;const c=D.claims.find(x=>x.id===id);if(!c){$('insp').innerHTML='<p class="lbl">Evidence inspector</p><div class="sub">Pick a claim to see its evidence.</div>';return}
+ const col=COL[c.verdict]||COL.unverifiable,dis=split(c);
+ document.querySelectorAll('.s').forEach(e=>e.classList.toggle('sel',e.id==='s-'+id));
+ document.querySelectorAll('.star').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
+ const flags=D.critic.filter(f=>f.claims.includes(id));
+ const judgeLine=c.judges.length?c.judges.map((j,i)=>`Judge ${i+1}: ${LBL[j]||nice(j)}.`).join(' '):'';
+ $('insp').innerHTML=`<p class="lbl">Evidence inspector</p>
+ <div style="font:400 23px/1.25 'Instrument Serif',serif;margin-bottom:10px">${esc(c.text)}</div>
+ <span class="chip" style="color:${col};border-color:${col}">${esc(LBL[c.verdict]||nice(c.verdict))}</span>${c.priority==='high'?'<span class="chip" style="color:#c4cbdb;border-color:#34405e">High priority</span>':''}${c.halluc?`<span class="chip" style="color:#c9b8ff;border-color:#9875FF">${esc(nice(c.halluc))}</span>`:''}
+ <p style="margin:8px 0">${esc(c.rationale)}</p>
+ <div class="sub">${esc(judgeLine)}${dis?' They disagreed, so confidence is lower.':''}</div>
+ ${flags.map(f=>`<div class="sub" style="margin-top:8px;border-left:2px solid var(--vio);padding-left:8px">Critic: ${esc(f.category)}. ${esc(f.text)}</div>`).join('')}
+ <p class="lbl" style="margin-top:14px">Sources (${c.evidence.length})</p>
+ ${c.evidence.length?c.evidence.map(e=>{const u=safeUrl(e.url),head=e.title?esc(e.title):esc(e.domain);
+   return `<div class="ev"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}</a>`:head}</b>${e.title&&e.domain?` <span class="sub">${esc(e.domain)}</span>`:''}<div class="sub">${esc(e.snippet)}</div>${typeof e.quality==='number'?`<div class="bar"><i style="width:${Math.max(0,Math.min(1,e.quality))*100}%"></i></div><div class="sub">Source quality ${Math.round(e.quality*100)}/100</div>`:''}</div>`}).join(''):'<div class="sub">No reliable source found. This claim is left out of credibility and lowers coverage.</div>'}`}
+
+function drawRows(){
+ $('rows').innerHTML=`<div class="row"><span>Claim</span><span>Statement</span><span class="n">Weight</span><span class="n">Points</span><span>Verdict</span></div>`+
+ D.claims.map(c=>{const ok=c.verdict in VAL,pts=ok?w(c)*VAL[c.verdict]:null;
+  return `<div class="row"><span>${esc(c.label)}</span><span>${esc(c.text)}</span><span class="n">${ok?w(c):'–'}</span><span class="n">${ok?pts+' / '+w(c):'excluded'}</span><span class="m" title="${esc(LBL[c.verdict]||c.verdict)}"><i style="width:${ok?VAL[c.verdict]*100:100}%;background:${ok?COL[c.verdict]:'repeating-linear-gradient(90deg,#7B8499 0 4px,transparent 4px 8px)'}"></i></span></div>`}).join('')+
+ `<div class="row tot"><span></span><span>Credibility ${sum} ÷ ${tw} = ${S.credibility}. Coverage ${adjN} of ${D.claims.length} = ${S.coverage}%.</span><span class="n">${tw}</span><span class="n">${sum}</span><span></span></div>`}
+
+function drawMeta(){
+ const m=D.metrics;
+ $('apsub').textContent=`Inner ring: credibility ${S.credibility}/100. Outer ring: coverage ${S.coverage}%. Formula v1.0.${D.confidence?` Confidence: ${D.confidence}.`:''}`;
+ $('runnote').textContent=D.live?`Live run ${D.run_id} on your text. Verdicts come from the real pipeline.`:'Illustrative sample (Apollo 11). Paste your own text in the box above for a live run.';
+ $('met').textContent=D.live?`Live run ${D.run_id}: ${m.latency_s} s, ${Number(m.tokens).toLocaleString('en-US')} tokens`:`Sample run ${D.run_id}: ${m.latency_s} s, ${m.tokens.toLocaleString('en-US')} tokens, $${m.cost_usd}`}
+
+function setData(d){
+ D=d;sel=null;compute();drawResp();drawRows();drawMeta();drawSky();animateRing();
+ const first=D.claims.find(c=>c.verdict==='refuted')||D.claims[0];
+ if(first)pick(first.id);else pick(null)}
+
+// vocabulary
+const V=[['supported','Supported','Sources agree with the claim.'],['partially_supported','Partial or conflicting','Part holds, or sources pull different ways.'],['refuted','Refuted','The evidence contradicts it.'],['unverifiable','Unverifiable','No reliable source can settle it.'],['split','Judges disagreed','Drawn split, one half per judge when several judges are used.']];
+$('vocab').innerHTML=V.map(([k,t,d])=>{const g=k==='split'?`<path d="M14 2A12 12 0 0 0 14 26Z" fill="#5EE6A0"/><path d="M14 2A12 12 0 0 1 14 26Z" fill="#F5B84B"/>`:k==='unverifiable'?`<circle cx="14" cy="14" r="11" fill="none" stroke="#7B8499" stroke-width="2" stroke-dasharray="3 3"/>`:`<circle cx="14" cy="14" r="12" fill="${COL[k]}"/>`;
+ return `<div class="v"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">${g}</svg><div><h3>${t}</h3><p>${d}</p></div></div>`}).join('');
+
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cmd').textContent);$('cp').textContent='Copied'}catch(e){$('cp').textContent='Select and copy'}setTimeout(()=>$('cp').textContent='Copy',1800)});
+
+// ---- live analysis: POST /analyze on the same origin -----------------------
+function fromReport(r){
+ const vd={},evById={},evByClaim={};
+ (r.verdicts||[]).forEach(v=>{vd[v.claim_id]=v});
+ (r.evidence||[]).forEach(e=>{evById[e.id]=e;(evByClaim[e.claim_id]=evByClaim[e.claim_id]||[]).push(e)});
+ const idx={};
+ const claims=(r.claims||[]).filter(c=>c.checkable!==false).map((c,i)=>{
+  const v=vd[c.id]||{};idx[c.id]='c'+(i+1);
+  const picked=(v.evidence_ids||[]).map(id=>evById[id]).filter(Boolean);
+  const shown=picked.length?picked:(evByClaim[c.id]||[]);
+  const verdict=v.verdict||'unverifiable';
+  const judges=(v.judge_results||[]).map(j=>j.verdict);
+  return {id:c.id,label:'c'+(i+1),text:c.text,priority:c.priority==='high'?'high':'normal',verdict,
+   halluc:v.hallucination_type||null,judges:judges.length?judges:[verdict],rationale:v.rationale||'',
+   evidence:shown.map(e=>({domain:e.domain,title:e.title,url:e.url,quality:typeof e.quality==='number'?e.quality:null,snippet:e.snippet}))}});
+ const critic=(r.critic_findings||[]).map(f=>({category:f.category,text:f.explanation,claims:(f.claim_ids||[]).filter(id=>idx[id])}));
+ const m=r.metrics||{};const lat=(m.agent_latency_s||{}).total;
+ return {run_id:r.run_id,live:true,claims,critic,confidence:(r.score||{}).confidence||null,
+  metrics:{latency_s:typeof lat==='number'?Math.round(lat*10)/10:0,tokens:m.tokens||0,cost_usd:m.cost_usd||0}}}
+
+const st=$('status'),go=$('go'),inp=$('inp');
+function say(msg,err){st.textContent=msg;st.className=err?'err':''}
+let timer=null;
+async function analyse(){
+ const text=inp.value.trim();
+ if(!text){say('Paste some text to analyse first.',true);return}
+ go.disabled=true;$('smp').disabled=true;
+ const t0=Date.now();say('Analysing... 0 s (usually 15 to 40 s)');
+ timer=setInterval(()=>say(`Analysing... ${Math.round((Date.now()-t0)/1000)} s (usually 15 to 40 s)`),1000);
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),150000);
+ try{
+  const res=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'response_verification',text}),signal:ctl.signal});
+  if(!res.ok){let d='';try{d=JSON.stringify((await res.json()).detail||'').slice(0,200)}catch(e){}throw new Error(`The backend answered ${res.status}. ${d}`)}
+  const rep=await res.json();
+  setData(fromReport(rep));
+  say(`Done in ${Math.round((Date.now()-t0)/1000)} s. Click a star or a sentence to inspect its evidence.`);
+  $('report').scrollIntoView({behavior:RM?'auto':'smooth'});
+ }catch(e){
+  const msg=e.name==='AbortError'?'The backend took longer than 150 s. Try a shorter text.':
+   (location.protocol==='file:'?'This page must be opened from the backend: start it and go to http://127.0.0.1:8000':
+    `Could not complete the analysis. ${e.message||''} Is the backend still running?`);
+  say(msg,true);
+ }finally{clearInterval(timer);clearTimeout(to);go.disabled=false;$('smp').disabled=false}}
+go.addEventListener('click',analyse);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();analyse()}});
+$('smp').addEventListener('click',()=>{inp.value=SAMPLE_TEXT;say('Sample loaded. Press Analyse.')});
+
+// starfield
+const cv=$('bg'),x=cv.getContext('2d');let W2,H2,mx2=0,my2=0;
+const stars=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),z:Math.random()*.9+.1,p:Math.random()*6.28}));
+function rs(){W2=cv.width=innerWidth;H2=cv.height=innerHeight}rs();addEventListener('resize',rs);
+addEventListener('mousemove',e=>{mx2=e.clientX/W2-.5;my2=e.clientY/H2-.5});
+function f(t){x.clearRect(0,0,W2,H2);const g=x.createRadialGradient(W2*.8,0,0,W2*.8,0,W2*.6);g.addColorStop(0,'rgba(82,217,242,.10)');g.addColorStop(1,'rgba(8,11,18,0)');x.fillStyle=g;x.fillRect(0,0,W2,H2);
+ stars.forEach(s=>{const px=(s.x*W2-mx2*40*s.z+W2)%W2,py=(s.y*H2-my2*40*s.z+H2)%H2,a=.3+.3*Math.sin(t/900+s.p);x.fillStyle=`rgba(${s.z>.7?'82,217,242':'232,236,246'},${a})`;x.beginPath();x.arc(px,py,s.z*1.4,0,6.28);x.fill()});
+ if(!RM)requestAnimationFrame(f)}
+requestAnimationFrame(f);
+
+setData(SAMPLE);
+}
+</script>
+</body>
+</html>

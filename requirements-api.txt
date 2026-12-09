@@ -1,0 +1,7 @@
+# Runtime dependencies for the API container (no Streamlit, no pytest).
+fastapi
+uvicorn
+pydantic
+langgraph
+python-dotenv
+groq

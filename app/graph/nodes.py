@@ -1,9 +1,16 @@
 from app.agents.critic import run_critic
 from app.agents.understanding import run_understanding
+from app.agents.verification import run_verification
 from app.graph.state import GraphState
 from app.schemas.models import (
-    Claim, Evidence, Verdict, VerdictLabel, ScoreReport, ConfidenceLabel,
+    Claim, ConfidenceLabel, Evidence, Priority, ScoreComponent, ScoreReport,
+    Verdict, VerdictLabel,
 )
+from app.services.scoring import (
+    FORMULA_VERSION, HIGH_PRIORITY_WEIGHT, NORMAL_WEIGHT, VERDICT_VALUES,
+    compute_score, confidence_label,
+)
+from app.services.retrieval import retrieve_evidence
 
 
 def understanding_node(state: GraphState) -> dict:
@@ -30,26 +37,70 @@ def critic_node(state: GraphState) -> dict:
 
 
 def retrieval_node(state: GraphState) -> dict:
-    # FAKE: one placeholder source per claim. Real retrieval is Member B's job.
-    evidence = [
-        Evidence(claim_id=c.id, title="Placeholder source", url="https://example.com",
-                 domain="example.com", snippet="Placeholder evidence.", quality=0.5)
-        for c in state.get("claims", [])
-    ]
-    return {"evidence": evidence}
+    # REAL: Wikipedia lookup, no API key. Claims without a result get no evidence
+    # and are marked unverifiable later. This node never raises.
+    try:
+        return {"evidence": retrieve_evidence(state.get("claims", []))}
+    except Exception as e:
+        print(f"[retrieval] failed, continuing without evidence: {e}")
+        return {"evidence": []}
 
 
 def verification_node(state: GraphState) -> dict:
-    # FAKE: marks everything supported. Real Agent 3 is Member B's job.
+    # REAL: one judge (Groq) compares each checkable claim with its evidence.
+    # Claims with no evidence are "unverifiable". If the judge fails, every claim
+    # is marked unverifiable instead of crashing the run.
+    claims = [c for c in state.get("claims", []) if c.checkable]
     evidence = state.get("evidence", [])
-    verdicts = [
-        Verdict(claim_id=c.id, verdict=VerdictLabel.SUPPORTED, rationale="FAKE verdict.",
-                evidence_ids=[e.id for e in evidence if e.claim_id == c.id])
-        for c in state.get("claims", [])
-    ]
-    return {"verdicts": verdicts}
+    try:
+        return {"verdicts": run_verification(claims, evidence)["verdicts"]}
+    except Exception as e:
+        print(f"[verification] failed, marking claims unverifiable: {e}")
+        return {"verdicts": [
+            Verdict(claim_id=c.id, verdict=VerdictLabel.UNVERIFIABLE,
+                    rationale="Verification failed, so this claim was not checked.")
+            for c in claims
+        ]}
 
 
 def scoring_node(state: GraphState) -> dict:
-    # FAKE: fixed score. Real scoring service comes later.
-    return {"score": ScoreReport(credibility=100.0, coverage=1.0, confidence=ConfidenceLabel.MEDIUM)}
+    # REAL: deterministic score from the verdicts (formula 1.0). No LLM involved.
+    claims = state.get("claims", [])
+    verdicts = state.get("verdicts", [])
+    evidence = state.get("evidence", [])
+
+    # Only checkable claims are scored (opinions, instructions, predictions are not).
+    checkable = {c.id: c for c in claims if c.checkable}
+
+    pairs: list[tuple[str, bool]] = []
+    components: list[ScoreComponent] = []
+    for v in verdicts:
+        claim = checkable.get(v.claim_id)
+        if claim is None:
+            continue
+        name = v.verdict.value
+        is_high = claim.priority == Priority.HIGH
+        pairs.append((name, is_high))
+        if name in VERDICT_VALUES:  # unverifiable claims are not part of the score
+            components.append(ScoreComponent(
+                claim_id=v.claim_id,
+                value=VERDICT_VALUES[name],
+                weight=HIGH_PRIORITY_WEIGHT if is_high else NORMAL_WEIGHT,
+            ))
+
+    result = compute_score(pairs, checkable_total=len(checkable))
+    credibility = result["credibility"]
+    coverage = result["coverage"]
+
+    qualities = [e.quality for e in evidence if e.claim_id in checkable and e.quality is not None]
+    avg_quality = sum(qualities) / len(qualities) if qualities else None
+    judges_agree = all(v.judges_agree for v in verdicts)
+
+    label = confidence_label(coverage, avg_quality, judges_agree)
+    return {"score": ScoreReport(
+        credibility=0.0 if credibility is None else credibility,
+        coverage=coverage,
+        confidence=ConfidenceLabel(label),
+        components=components,
+        formula_version=FORMULA_VERSION,
+    )}
