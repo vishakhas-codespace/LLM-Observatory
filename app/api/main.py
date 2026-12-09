@@ -2,9 +2,11 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.graph.workflow import build_graph
@@ -32,6 +34,17 @@ def build_metrics(raw: dict, total_s: float) -> RunMetrics:
     latency["total"] = round(total_s, 3)
     return RunMetrics(agent_latency_s=latency, tokens=tokens,
                       cost_usd=round(tokens * rate / 1_000_000, 6))
+
+
+LANDING_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "landing" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def landing_page():
+    """The landing page + live frontend. It calls POST /analyze on this same server."""
+    if not LANDING_PAGE.is_file():
+        raise HTTPException(status_code=404, detail="Landing page not found")
+    return FileResponse(LANDING_PAGE, media_type="text/html")
 
 
 @app.get("/health")
