@@ -1,0 +1,16 @@
+# Render Blueprint. Secrets are NOT stored here: set them in the Render dashboard.
+services:
+  - type: web
+    name: llm-observatory
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: SEARCH_PROVIDER
+        value: tavily,wikipedia
+      - key: SEARCH_API_KEY
+        sync: false

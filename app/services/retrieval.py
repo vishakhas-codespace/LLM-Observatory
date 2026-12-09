@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 
 from app.schemas.models import Claim, Evidence
+from app.services.domain_quality import domain_quality
 
 API_URL = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = "LLM-Observatory-capstone/0.1 (college project)"
@@ -62,10 +63,10 @@ def _retry_after(error: urllib.error.HTTPError) -> float | None:
         return None
 
 
-def _fetch_json(url: str) -> dict:
-    """GET a URL as JSON. Temporary errors (rate limit, server error, timeout) are retried with a pause."""
+def _fetch_json(url: str, data: Optional[bytes] = None, headers: Optional[dict] = None) -> dict:
+    """Fetch a URL as JSON (GET, or POST when `data` is given). Temporary errors (rate limit, server error, timeout) are retried with a pause."""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        request = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, **(headers or {})})
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
                 return json.load(response)
@@ -112,8 +113,13 @@ def _safe_search(search: SearchFn, query: str) -> list[dict]:
 
 
 def retrieve_evidence(claims: list[Claim], search: Optional[SearchFn] = None) -> list[Evidence]:
-    """Look up evidence for each checkable claim (max MAX_CLAIMS), in parallel."""
-    search = search or search_wikipedia
+    """Look up evidence for each checkable claim (max MAX_CLAIMS), in parallel.
+
+    With no `search` given, the providers named in SEARCH_PROVIDER are used (default: Wikipedia only).
+    """
+    if search is None:
+        from app.services.search_providers import default_search  # imported here: that module imports this one
+        search = default_search()
     targets = [c for c in claims if c.checkable][:MAX_CLAIMS]
     if not targets:
         return []
@@ -122,12 +128,13 @@ def retrieve_evidence(claims: list[Claim], search: Optional[SearchFn] = None) ->
     evidence: list[Evidence] = []
     for claim, hits in zip(targets, found):
         for hit in hits:
+            domain = urllib.parse.urlparse(hit["url"]).netloc
             evidence.append(Evidence(
                 claim_id=claim.id,
                 title=hit["title"],
                 url=hit["url"],
-                domain=urllib.parse.urlparse(hit["url"]).netloc,
+                domain=domain,
                 snippet=hit["snippet"],
-                quality=WIKIPEDIA_QUALITY,
+                quality=domain_quality(domain),
             ))
     return evidence

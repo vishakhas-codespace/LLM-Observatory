@@ -66,3 +66,21 @@ Needs `GROQ_API_KEY` in `.env` and internet access (Wikipedia). It reports accur
 
 The labels in the file are a **DRAFT**. Both team members must label independently, resolve disagreements, then change `"status"` to `"reviewed"` before the numbers are reported as results.
 
+## Fact-check search providers
+
+Evidence comes from Wikipedia by default. To add live web search, set in `.env`:
+
+```
+SEARCH_PROVIDER=tavily,wikipedia
+SEARCH_API_KEY=<your Tavily key>
+```
+
+`SEARCH_PROVIDER` is a comma list in priority order (`wikipedia`, `tavily`, `serper`, `brave`). A provider with no key is skipped and Wikipedia is used, so a bad setting never crashes a run. Results are cached in memory (`SEARCH_CACHE_TTL_S`, default 3600; `0` turns it off) and each source gets a quality score from its domain (`app/services/domain_quality.py`). That score is a weighting heuristic, not proof that a source is right.
+
+## Run with Docker / deploy
+
+```
+docker compose up --build        # http://localhost:8000
+```
+
+On Render: New > Blueprint, pick this repo (it reads `render.yaml`), then set `GROQ_API_KEY` and `SEARCH_API_KEY` in the dashboard. The free tier sleeps when idle and its disk is temporary, so saved runs are lost on restart: fine for a demo, use a database for real use.
