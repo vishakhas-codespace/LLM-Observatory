@@ -7,10 +7,10 @@ from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.graph.workflow import build_graph
-from app.schemas.models import AnalyzeRequest, InputMode, Report, RunMetrics, new_id
+from app.schemas.models import AnalyzeRequest, InputMode, Report, RunMetrics, new_id, require_text
 from app.services import storage
 from app.services.ui_adapter import parse_ui_mode, to_ui_result
 
@@ -82,6 +82,11 @@ class UIAnalyzeRequest(BaseModel):
     text: str = Field(min_length=1)
     mode: str = "Verify AI Response"
 
+    @field_validator("text")
+    @classmethod
+    def text_not_blank(cls, v: str) -> str:
+        return require_text(v)
+
 
 class IngestRequest(BaseModel):
     """What the @observe SDK sends: an AI answer, plus optional context."""
@@ -89,6 +94,11 @@ class IngestRequest(BaseModel):
     prompt: Optional[str] = None
     project: Optional[str] = None
     model_name: Optional[str] = None
+
+    @field_validator("response")
+    @classmethod
+    def response_not_blank(cls, v: str) -> str:
+        return require_text(v)
 
 
 class IngestAccepted(BaseModel):

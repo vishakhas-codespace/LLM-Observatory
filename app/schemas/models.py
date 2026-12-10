@@ -3,11 +3,18 @@ from enum import Enum
 from typing import Optional
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:8]}"
+
+
+def require_text(value: str) -> str:
+    """Reject empty or whitespace-only text. The text itself is returned unchanged."""
+    if not value.strip():
+        raise ValueError("text must not be empty")
+    return value
 
 
 def utc_now() -> datetime:
@@ -58,6 +65,11 @@ class AnalyzeRequest(BaseModel):
     prompt: Optional[str] = None
     project: Optional[str] = None
     model_name: Optional[str] = None
+
+    @field_validator("text")
+    @classmethod
+    def text_not_blank(cls, v: str) -> str:
+        return require_text(v)
 
 
 class Claim(BaseModel):
