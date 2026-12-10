@@ -5,6 +5,7 @@ objects. A claim with no search result simply gets no evidence, and the
 verification step then marks it "unverifiable". Nothing here may crash a run.
 """
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -40,6 +41,52 @@ def reset_stats() -> None:
 WIKIPEDIA_QUALITY = 0.7
 
 SearchFn = Callable[[str], list[dict]]
+
+
+STOPWORDS = {
+    "the", "and", "for", "are", "was", "were", "with", "that", "this", "from",
+    "has", "have", "had", "not", "but", "can", "its", "into", "than", "then",
+    "they", "their", "which", "about", "also", "been", "will", "would", "could",
+}
+_WORD = re.compile(r"[a-z0-9]+")
+MIN_PARAGRAPH_CHARS = 60  # skips headings and one-line fragments
+
+
+def keywords(text: str, exclude: frozenset = frozenset()) -> frozenset:
+    """Crude stems (first 5 letters) of the meaningful words in `text`, minus `exclude`."""
+    stems = {w[:5] for w in _WORD.findall(text.lower()) if len(w) >= 3 and w not in STOPWORDS}
+    return frozenset(stems - exclude)
+
+
+def best_passage(full_text: str, claim: str, title: str = "", max_chars: int = EXTRACT_CHARS) -> str:
+    """The paragraph of `full_text` sharing the most keywords with `claim`, or "" if none match.
+
+    Words from the page title are ignored: they appear everywhere and would not tell paragraphs apart.
+    """
+    wanted = keywords(claim, exclude=keywords(title))
+    if not wanted:
+        return ""
+    best, best_score = "", 0
+    for paragraph in full_text.split("\n"):
+        paragraph = paragraph.strip()
+        if len(paragraph) < MIN_PARAGRAPH_CHARS:
+            continue
+        score = len(wanted & keywords(paragraph))
+        if score > best_score:  # strict ">" keeps the earlier paragraph on ties
+            best, best_score = paragraph, score
+    return best[:max_chars]
+
+
+def fetch_full_text(title: str) -> str:
+    """Plain text of a whole Wikipedia article (raises on network failure; callers handle it)."""
+    params = {
+        "action": "query", "format": "json", "redirects": "1",
+        "prop": "extracts", "explaintext": "1", "titles": title,
+    }
+    data = _fetch_json(API_URL + "?" + urllib.parse.urlencode(params))
+    for page in ((data.get("query") or {}).get("pages") or {}).values():
+        return page.get("extract") or ""
+    return ""
 
 
 def parse_search_response(data: dict) -> list[dict]:
@@ -101,7 +148,16 @@ def search_wikipedia(query: str, limit: int = RESULTS_PER_CLAIM) -> list[dict]:
             lookup_stats["last_error"] = f"{type(e).__name__}: {e}"
         print(f"[retrieval] Wikipedia lookup failed after {MAX_ATTEMPTS} attempts: {type(e).__name__}: {e}")
         return []
-    return parse_search_response(data)
+    results = parse_search_response(data)
+    for hit in results:
+        try:
+            passage = best_passage(fetch_full_text(hit["title"]), query, hit["title"])
+        except Exception:  # keep the lead paragraph; a failed extra fetch must never crash a run
+            passage = ""
+        if passage and passage not in hit["snippet"]:
+            # keep the lead paragraph (it often holds the plain facts) and add the matching passage after it
+            hit["snippet"] = hit["snippet"] + "\n\n" + passage
+    return results
 
 
 def _safe_search(search: SearchFn, query: str) -> list[dict]:
