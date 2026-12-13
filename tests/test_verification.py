@@ -17,7 +17,7 @@ def test_maps_judge_output_to_verdicts(monkeypatch):
         {"claim_id": c2.id, "verdict": "refuted", "hallucination_type": "contradicted_by_evidence",
          "rationale": "Says otherwise.", "evidence_ids": [e2.id], "confidence": 0.8},
     ]}, "tokens": 10, "latency_s": 0.1}
-    monkeypatch.setattr(verification, "chat_json", lambda system, user: reply)
+    monkeypatch.setattr(verification, "chat_json", lambda system, user, model=None: reply)
 
     out = verification.run_verification([c1, c2], [e1, e2])
     v1, v2 = out["verdicts"]
@@ -25,11 +25,11 @@ def test_maps_judge_output_to_verdicts(monkeypatch):
     assert v2.verdict == VerdictLabel.REFUTED
     assert v2.hallucination_type == HallucinationType.CONTRADICTED_BY_EVIDENCE
     assert v2.judge_results[0].confidence == 0.8
-    assert out["tokens"] == 10
+    assert out["tokens"] == 20  # two judges, 10 tokens each
 
 
 def test_claim_without_evidence_is_unverifiable_and_costs_no_llm_call(monkeypatch):
-    def must_not_run(system, user):
+    def must_not_run(system, user, model=None):
         raise AssertionError("the LLM should not be called when there is no evidence")
 
     monkeypatch.setattr(verification, "chat_json", must_not_run)
@@ -46,7 +46,7 @@ def test_bad_judge_output_is_cleaned_up(monkeypatch):
          "evidence_ids": [e2.id, "evd_nope"], "confidence": "high"},
         {"claim_id": "clm_unknown", "verdict": "supported"},
     ]}, "tokens": 5, "latency_s": 0.1}
-    monkeypatch.setattr(verification, "chat_json", lambda system, user: reply)
+    monkeypatch.setattr(verification, "chat_json", lambda system, user, model=None: reply)
 
     v1, v2 = verification.run_verification([c1, c2], [e1, e2])["verdicts"]
     assert v1.verdict == VerdictLabel.UNVERIFIABLE      # unknown label becomes unverifiable
@@ -64,13 +64,13 @@ def test_hallucination_type_is_only_kept_for_refuted_or_partial(monkeypatch):
         {"claim_id": claim.id, "verdict": "supported", "hallucination_type": "fabricated_fact",
          "evidence_ids": [e.id], "confidence": 0.7},
     ]}, "tokens": 5, "latency_s": 0.1}
-    monkeypatch.setattr(verification, "chat_json", lambda system, user: reply)
+    monkeypatch.setattr(verification, "chat_json", lambda system, user, model=None: reply)
 
     assert verification.run_verification([claim], [e])["verdicts"][0].hallucination_type is None
 
 
 def test_verification_node_survives_a_judge_failure(monkeypatch):
-    def boom(system, user):
+    def boom(system, user, model=None):
         raise RuntimeError("groq down")
 
     monkeypatch.setattr(verification, "chat_json", boom)
