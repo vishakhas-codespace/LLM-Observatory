@@ -59,7 +59,7 @@ def test_backend_keeps_each_verdict_independent_and_unchanged(monkeypatch):
     reply = {"data": {"verdicts": [item(true_c, "supported"), item(false_c, "refuted"),
                                    item(split_c, "conflicting"), item(thin_c, "unverifiable")]},
              "tokens": 1, "latency_s": 0.0}
-    monkeypatch.setattr(verification, "chat_json", lambda system, user: reply)
+    monkeypatch.setattr(verification, "chat_json", lambda system, user, model=None: reply)
 
     out = verification.run_verification([true_c, false_c, split_c, thin_c, none_c], evidence)
     labels = [v.verdict for v in out["verdicts"]]
