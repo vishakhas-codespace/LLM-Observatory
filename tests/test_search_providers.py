@@ -10,6 +10,7 @@ def _clean(monkeypatch):
     search_cache.clear()
     monkeypatch.delenv("SEARCH_PROVIDER", raising=False)
     monkeypatch.delenv("SEARCH_API_KEY", raising=False)
+    monkeypatch.setenv("SCRAPE_PAGES", "0")  # these tests cover search only; scraping has its own tests
     yield
     search_cache.clear()
 

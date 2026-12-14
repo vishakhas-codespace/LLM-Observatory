@@ -77,6 +77,25 @@ SEARCH_API_KEY=<your Tavily key>
 
 `SEARCH_PROVIDER` is a comma list in priority order (`wikipedia`, `tavily`, `serper`, `brave`). A provider with no key is skipped and Wikipedia is used, so a bad setting never crashes a run. Results are cached in memory (`SEARCH_CACHE_TTL_S`, default 3600; `0` turns it off) and each source gets a quality score from its domain (`app/services/domain_quality.py`). That score is a weighting heuristic, not proof that a source is right.
 
+### Web scraping of evidence pages
+
+Search APIs return only a short snippet per website, so each web result is then scraped
+(`app/services/page_scraper.py`): the page is downloaded, menus, scripts, headers and
+footers are dropped, and the paragraph that best matches the claim replaces the snippet.
+Every piece of evidence records how it was read (`extraction`: `page` or `snippet`).
+
+Scraping is deliberately polite and safe: robots.txt is respected, only public http(s)
+addresses are fetched (local and private networks are refused, redirects included), each
+page has a 6 s time limit and a 1.5 MB size limit, and only HTML is parsed. If a page cannot
+be read, the search snippet is kept, so a run never fails because of one website. Set
+`SCRAPE_PAGES=0` to switch it off.
+
+Try it on one claim:
+
+```
+python -m examples.try_scraping "Michael Collins walked on the Moon during Apollo 11"
+```
+
 ## Run with Docker / deploy
 
 ```

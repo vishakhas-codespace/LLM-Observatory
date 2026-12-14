@@ -192,5 +192,6 @@ def retrieve_evidence(claims: list[Claim], search: Optional[SearchFn] = None) ->
                 domain=domain,
                 snippet=hit["snippet"],
                 quality=domain_quality(domain),
+                extraction=hit.get("source"),
             ))
     return evidence
