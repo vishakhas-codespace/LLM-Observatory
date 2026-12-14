@@ -6,7 +6,9 @@ their key from SEARCH_API_KEY. A provider with no key is skipped with a warning 
 Wikipedia is used instead, so a bad setting never crashes a run.
 
 Every provider returns [{title, url, snippet}], best match first, and [] on failure
-(the failure is counted in retrieval.lookup_stats).
+(the failure is counted in retrieval.lookup_stats). Web hits are then scraped
+(page_scraper): each website is opened and its best-matching paragraph replaces the
+short search snippet, falling back to the snippet if the page cannot be read.
 """
 import json
 import logging
@@ -15,7 +17,7 @@ import re
 import urllib.parse
 from typing import Callable, Optional
 
-from app.services import retrieval
+from app.services import page_scraper, retrieval
 from app.services.cache import cached
 
 logger = logging.getLogger("observatory.search")
@@ -112,7 +114,8 @@ def build_provider(name: str) -> Optional[SearchFn]:
     if not key:
         logger.warning("SEARCH_PROVIDER includes %r but SEARCH_API_KEY is not set: provider skipped", name)
         return None
-    return cached(lambda query: function(query, key), name)
+    # The query is the claim text, so each page is scraped for the paragraph that matches it.
+    return cached(lambda query: page_scraper.enrich_hits(function(query, key), query), name)
 
 
 def merge_hits(result_lists: list[list[dict]], limit: int = MAX_HITS_PER_CLAIM) -> list[dict]:

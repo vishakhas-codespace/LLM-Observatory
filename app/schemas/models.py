@@ -98,6 +98,7 @@ class Evidence(BaseModel):
     published_date: Optional[str] = None    # NEW (5): for recency / outdated check
     retrieved_at: datetime = Field(default_factory=utc_now)
     quality: Optional[float] = None
+    extraction: Optional[str] = None        # "page" = scraped from the website, "snippet" = search-result text
 
 
 class JudgeResult(BaseModel):
