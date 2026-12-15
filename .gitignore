@@ -1,7 +1,16 @@
 .env
+.env.*
+!.env.example
 .venv/
+venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
 *.db
 .vscode/
-observatory.db
-observatory.db
+.idea/
+.DS_Store
+# local scratch copies and personal notes (never committed)
+.landing_old_tmp.html
+DEMO_NOTES.md
+demo_frontend/
