@@ -5,13 +5,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+import hmac
+
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.graph.workflow import build_graph
 from app.schemas.models import AnalyzeRequest, InputMode, Report, RunMetrics, new_id, require_text
 from app.services import storage
+from app.services.rate_limit import client_id, is_local, limiter
 from app.services.ui_adapter import parse_ui_mode, to_ui_result
 
 
@@ -34,6 +37,28 @@ def build_metrics(raw: dict, total_s: float) -> RunMetrics:
     latency["total"] = round(total_s, 3)
     return RunMetrics(agent_latency_s=latency, tokens=tokens,
                       cost_usd=round(tokens * rate / 1_000_000, 6))
+
+
+def limit_analyses(request: Request) -> None:
+    """Per-visitor and whole-site limits on analyses (each one costs LLM and search quota)."""
+    forwarded = request.headers.get("x-forwarded-for")
+    peer = request.client.host if request.client else None
+    if is_local(forwarded, peer):
+        return
+    refused = limiter.check(client_id(forwarded, peer))
+    if refused:
+        message, retry_after = refused
+        raise HTTPException(status_code=429, detail=message, headers={"Retry-After": str(retry_after)})
+
+
+def require_admin(request: Request, x_admin_key: Optional[str] = Header(default=None)) -> None:
+    """Run history holds other people's text: only localhost or the ADMIN_KEY holder may list it."""
+    forwarded = request.headers.get("x-forwarded-for")
+    if is_local(forwarded, request.client.host if request.client else None):
+        return
+    expected = os.getenv("ADMIN_KEY", "").strip()
+    if not expected or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected):
+        raise HTTPException(status_code=403, detail="Run history is private.")
 
 
 LANDING_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "landing" / "index.html"
@@ -88,7 +113,7 @@ def run_pipeline(req: AnalyzeRequest, run_id: Optional[str] = None) -> Report:
     return report
 
 
-@app.post("/analyze", response_model=Report)
+@app.post("/analyze", response_model=Report, dependencies=[Depends(limit_analyses)])
 def analyze(req: AnalyzeRequest):
     return run_pipeline(req)
 
@@ -129,7 +154,7 @@ def run_ingest_in_background(req: AnalyzeRequest, run_id: str) -> None:
         logger.exception("Ingest run %s failed", run_id)
 
 
-@app.post("/ingest", status_code=202, response_model=IngestAccepted)
+@app.post("/ingest", status_code=202, response_model=IngestAccepted, dependencies=[Depends(limit_analyses)])
 def ingest(req: IngestRequest, background_tasks: BackgroundTasks):
     """Accept an answer from a connected app and verify it in the background.
 
@@ -148,7 +173,7 @@ def ingest(req: IngestRequest, background_tasks: BackgroundTasks):
     return IngestAccepted(run_id=run_id)
 
 
-@app.post("/ui/analyze")
+@app.post("/ui/analyze", dependencies=[Depends(limit_analyses)])
 def ui_analyze(req: UIAnalyzeRequest):
     """Same pipeline as /analyze, but returns the simplified shape the Streamlit frontend reads."""
     report = run_pipeline(AnalyzeRequest(mode=parse_ui_mode(req.mode), text=req.text))
@@ -163,6 +188,6 @@ def get_result(run_id: str):
     return report
 
 
-@app.get("/runs")
+@app.get("/runs", dependencies=[Depends(require_admin)])
 def list_runs(limit: int = 50):
     return storage.list_runs(limit)
