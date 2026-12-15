@@ -118,7 +118,7 @@ footer .in{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
  <div class="try">
   <h2 style="margin-bottom:8px">Try it live</h2>
   <p class="sub" style="margin:0 0 14px;font-size:15px">Paste an AI answer. The real pipeline splits it into claims, retrieves evidence and scores it. A run usually takes 20 to 60 seconds, because every claim is searched on the web and the pages are read.</p>
-  <textarea id="inp" aria-label="AI answer to analyse" placeholder="Paste an AI-generated answer here..."></textarea>
+  <textarea id="inp" maxlength="4000" aria-label="AI answer to analyse" placeholder="Paste an AI-generated answer here (up to 4,000 characters)..."></textarea>
   <div class="cta"><button class="btn" id="go" type="button">Analyse</button><button class="btn g" id="smp" type="button">Use a sample answer</button></div>
   <div id="status" role="status" aria-live="polite"></div>
  </div>
@@ -166,7 +166,7 @@ footer .in{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 </main>
 
 <footer class="band" style="padding-block:24px"><div class="in">
- <span>LLM Observatory: evidence-backed reliability reports for language model output.</span>
+ <span>LLM Observatory: evidence-backed reliability reports for language model output.<br>Built by Vishakha Yadav and Ashmita Pathak · <a href="https://github.com/vishakhas-codespace/LLM-Observatory" target="_blank" rel="noopener noreferrer">View the code on GitHub</a></span>
  <span id="met"></span>
 </div></footer>
 
@@ -316,13 +316,16 @@ async function analyse(){
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),150000);
  try{
   const res=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'response_verification',text}),signal:ctl.signal});
-  if(!res.ok){let d='';try{d=JSON.stringify((await res.json()).detail||'').slice(0,200)}catch(e){}throw new Error(`The backend answered ${res.status}. ${d}`)}
+  if(!res.ok){let d='';try{const j=await res.json();d=typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||'')}catch(e){}
+   if(res.status===429){const f=new Error(d||'Too many requests. Please try again later.');f.friendly=true;throw f}
+   if(res.status===422&&/too long/.test(d)){const f=new Error('That text is too long for the demo. Please paste up to 4,000 characters.');f.friendly=true;throw f}
+   throw new Error(`The backend answered ${res.status}. ${d.slice(0,200)}`)}
   const rep=await res.json();
   setData(fromReport(rep));
   say(`Done in ${Math.round((Date.now()-t0)/1000)} s. Click a star or a sentence to inspect its evidence.`);
   $('report').scrollIntoView({behavior:RM?'auto':'smooth'});
  }catch(e){
-  const msg=e.name==='AbortError'?'The backend took longer than 150 s. Try a shorter text.':
+  const msg=e.friendly?e.message:e.name==='AbortError'?'The backend took longer than 150 s. Try a shorter text.':
    (location.protocol==='file:'?'This page must be opened from the backend: start it and go to http://127.0.0.1:8000':
     `Could not complete the analysis. ${e.message||''} Is the backend still running?`);
   say(msg,true);
