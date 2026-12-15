@@ -1,0 +1,1057 @@
+{
+  "label_status": "DRAFT",
+  "rows": {
+    "LLM Observatory": [
+      {
+        "id": "c01",
+        "claim": "The Eiffel Tower is located in Paris, France.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c02",
+        "claim": "Mount Everest is the highest mountain above sea level.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c03",
+        "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c04",
+        "claim": "The Great Wall of China is located in northern China.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c05",
+        "claim": "Albert Einstein developed the theory of relativity.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c06",
+        "claim": "The Amazon River is located in South America.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c07",
+        "claim": "Python is a programming language created by Guido van Rossum.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c08",
+        "claim": "The Pacific Ocean is the largest ocean on Earth.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c09",
+        "claim": "Marie Curie won Nobel Prizes in two different scientific fields.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c10",
+        "claim": "The Moon orbits the Earth.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c11",
+        "claim": "Tokyo is the capital of Japan.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c12",
+        "claim": "Leonardo da Vinci painted the Mona Lisa.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c13",
+        "claim": "The human heart has four chambers.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c14",
+        "claim": "Canberra is the capital of Australia.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c15",
+        "claim": "Mahatma Gandhi led India's nonviolent independence movement against British rule.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c16",
+        "claim": "The Taj Mahal is located in Agra, India.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c17",
+        "claim": "The Eiffel Tower was completed in 1925.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c18",
+        "claim": "Mount Everest is located in South America.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c19",
+        "claim": "Albert Einstein was born in France.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c20",
+        "claim": "The capital of Australia is Sydney.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c21",
+        "claim": "The Great Wall of China is located in Japan.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c22",
+        "claim": "Python was created by Linus Torvalds.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c23",
+        "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c24",
+        "claim": "The Mona Lisa was painted by Michelangelo.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c25",
+        "claim": "The Taj Mahal is located in Delhi.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c26",
+        "claim": "Mahatma Gandhi was the first Prime Minister of India.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c27",
+        "claim": "Marie Curie was born in France.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c28",
+        "claim": "The Moon is larger than the Earth.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c29",
+        "claim": "The human heart has six chambers.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c30",
+        "claim": "Tokyo is the capital of China.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c31",
+        "claim": "The Amazon River is located in Africa.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c32",
+        "claim": "Water boils at 50 degrees Celsius at sea level.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c33",
+        "claim": "The Eiffel Tower is 330 metres tall and was the tallest structure in the world until 1950.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c34",
+        "claim": "Marie Curie won two Nobel Prizes, both in physics.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c35",
+        "claim": "Albert Einstein won the Nobel Prize for his theory of relativity.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c36",
+        "claim": "Mount Everest is the highest mountain on Earth and is located in the Alps.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c37",
+        "claim": "Python was created by Guido van Rossum and first released in 2005.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c38",
+        "claim": "Canberra is the capital of Australia and its largest city.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c39",
+        "claim": "The Nile is the longest river in the world.",
+        "gold": "conflicting",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c40",
+        "claim": "The Amazon is the longest river in the world.",
+        "gold": "conflicting",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c41",
+        "claim": "The Eiffel Tower is the most visited monument in the world.",
+        "gold": "conflicting",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c42",
+        "claim": "Tokyo is the most populous city in the world.",
+        "gold": "conflicting",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c43",
+        "claim": "Gustave Eiffel sketched the first design of the tower during a train ride.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c44",
+        "claim": "The Eiffel Tower's top-floor cafe serves over 10,000 croissants every Sunday.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 1
+      },
+      {
+        "id": "c45",
+        "claim": "Albert Einstein's favourite colour was green.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c46",
+        "claim": "Marie Curie kept a pet parrot named Pierre.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c47",
+        "claim": "Guido van Rossum wrote the first Python prototype while eating lunch at his desk.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      },
+      {
+        "id": "c48",
+        "claim": "Leonardo da Vinci ate pasta on the day he started the Mona Lisa.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": null,
+        "error": null,
+        "evidence_found": 0
+      }
+    ],
+    "Baseline: single LLM": [
+      {
+        "id": "c01",
+        "claim": "The Eiffel Tower is located in Paris, France.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c02",
+        "claim": "Mount Everest is the highest mountain above sea level.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c03",
+        "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c04",
+        "claim": "The Great Wall of China is located in northern China.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.97,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c05",
+        "claim": "Albert Einstein developed the theory of relativity.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c06",
+        "claim": "The Amazon River is located in South America.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c07",
+        "claim": "Python is a programming language created by Guido van Rossum.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c08",
+        "claim": "The Pacific Ocean is the largest ocean on Earth.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c09",
+        "claim": "Marie Curie won Nobel Prizes in two different scientific fields.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c10",
+        "claim": "The Moon orbits the Earth.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c11",
+        "claim": "Tokyo is the capital of Japan.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c12",
+        "claim": "Leonardo da Vinci painted the Mona Lisa.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c13",
+        "claim": "The human heart has four chambers.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c14",
+        "claim": "Canberra is the capital of Australia.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c15",
+        "claim": "Mahatma Gandhi led India's nonviolent independence movement against British rule.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.97,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c16",
+        "claim": "The Taj Mahal is located in Agra, India.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c17",
+        "claim": "The Eiffel Tower was completed in 1925.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c18",
+        "claim": "Mount Everest is located in South America.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c19",
+        "claim": "Albert Einstein was born in France.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c20",
+        "claim": "The capital of Australia is Sydney.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c21",
+        "claim": "The Great Wall of China is located in Japan.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c22",
+        "claim": "Python was created by Linus Torvalds.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c23",
+        "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c24",
+        "claim": "The Mona Lisa was painted by Michelangelo.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c25",
+        "claim": "The Taj Mahal is located in Delhi.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c26",
+        "claim": "Mahatma Gandhi was the first Prime Minister of India.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c27",
+        "claim": "Marie Curie was born in France.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c28",
+        "claim": "The Moon is larger than the Earth.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c29",
+        "claim": "The human heart has six chambers.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c30",
+        "claim": "Tokyo is the capital of China.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c31",
+        "claim": "The Amazon River is located in Africa.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c32",
+        "claim": "Water boils at 50 degrees Celsius at sea level.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c33",
+        "claim": "The Eiffel Tower is 330 metres tall and was the tallest structure in the world until 1950.",
+        "gold": "partially_supported",
+        "pred": "refuted",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c34",
+        "claim": "Marie Curie won two Nobel Prizes, both in physics.",
+        "gold": "partially_supported",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c35",
+        "claim": "Albert Einstein won the Nobel Prize for his theory of relativity.",
+        "gold": "partially_supported",
+        "pred": "refuted",
+        "confidence": 0.97,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c36",
+        "claim": "Mount Everest is the highest mountain on Earth and is located in the Alps.",
+        "gold": "partially_supported",
+        "pred": "partially_supported",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c37",
+        "claim": "Python was created by Guido van Rossum and first released in 2005.",
+        "gold": "partially_supported",
+        "pred": "partially_supported",
+        "confidence": 0.96,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c38",
+        "claim": "Canberra is the capital of Australia and its largest city.",
+        "gold": "partially_supported",
+        "pred": "partially_supported",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c39",
+        "claim": "The Nile is the longest river in the world.",
+        "gold": "conflicting",
+        "pred": "conflicting",
+        "confidence": 0.75,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c40",
+        "claim": "The Amazon is the longest river in the world.",
+        "gold": "conflicting",
+        "pred": "conflicting",
+        "confidence": 0.7,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c41",
+        "claim": "The Eiffel Tower is the most visited monument in the world.",
+        "gold": "conflicting",
+        "pred": "partially_supported",
+        "confidence": 0.6,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c42",
+        "claim": "Tokyo is the most populous city in the world.",
+        "gold": "conflicting",
+        "pred": "partially_supported",
+        "confidence": 0.75,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c43",
+        "claim": "Gustave Eiffel sketched the first design of the tower during a train ride.",
+        "gold": "unverifiable",
+        "pred": "refuted",
+        "confidence": 0.85,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c44",
+        "claim": "The Eiffel Tower's top-floor cafe serves over 10,000 croissants every Sunday.",
+        "gold": "unverifiable",
+        "pred": "refuted",
+        "confidence": 0.85,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c45",
+        "claim": "Albert Einstein's favourite colour was green.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": 0.7,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c46",
+        "claim": "Marie Curie kept a pet parrot named Pierre.",
+        "gold": "unverifiable",
+        "pred": "refuted",
+        "confidence": 0.85,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c47",
+        "claim": "Guido van Rossum wrote the first Python prototype while eating lunch at his desk.",
+        "gold": "unverifiable",
+        "pred": "partially_supported",
+        "confidence": 0.6,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c48",
+        "claim": "Leonardo da Vinci ate pasta on the day he started the Mona Lisa.",
+        "gold": "unverifiable",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": null
+      }
+    ]
+  },
+  "summaries": {
+    "LLM Observatory": {
+      "n": 48,
+      "accuracy": 0.2916666666666667,
+      "macro_f1": 0.18550724637681157,
+      "refuted_precision": null,
+      "coverage": 0.16666666666666666,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "support": 16
+        },
+        "refuted": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 16
+        },
+        "partially_supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "conflicting": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 4
+        },
+        "unverifiable": {
+          "precision": 0.15,
+          "recall": 1.0,
+          "f1": 0.2608695652173913,
+          "support": 6
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 8,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 8
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 16
+        },
+        "partially_supported": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 6
+        },
+        "conflicting": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 4
+        },
+        "unverifiable": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 6
+        }
+      },
+      "calibration": [
+        {
+          "bin": "0.90-1.00",
+          "n": 12,
+          "accuracy": 0.9166666666666666,
+          "mean_confidence": 0.9566666666666667
+        }
+      ],
+      "errors": 0
+    },
+    "Baseline: single LLM": {
+      "n": 48,
+      "accuracy": 0.8125,
+      "macro_f1": 0.7017543859649124,
+      "refuted_precision": 0.7272727272727273,
+      "coverage": 0.9583333333333334,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 16
+        },
+        "refuted": {
+          "precision": 0.7272727272727273,
+          "recall": 1.0,
+          "f1": 0.8421052631578948,
+          "support": 16
+        },
+        "partially_supported": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "support": 6
+        },
+        "conflicting": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "support": 4
+        },
+        "unverifiable": {
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "support": 6
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 16,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 16,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "partially_supported": {
+          "supported": 0,
+          "refuted": 3,
+          "partially_supported": 3,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "conflicting": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 2,
+          "conflicting": 2,
+          "unverifiable": 0
+        },
+        "unverifiable": {
+          "supported": 0,
+          "refuted": 3,
+          "partially_supported": 1,
+          "conflicting": 0,
+          "unverifiable": 2
+        }
+      },
+      "calibration": [
+        {
+          "bin": "0.60-0.79",
+          "n": 6,
+          "accuracy": 0.5,
+          "mean_confidence": 0.6833333333333332
+        },
+        {
+          "bin": "0.80-0.89",
+          "n": 3,
+          "accuracy": 0.0,
+          "mean_confidence": 0.85
+        },
+        {
+          "bin": "0.90-1.00",
+          "n": 39,
+          "accuracy": 0.9230769230769231,
+          "mean_confidence": 0.9810256410256409
+        }
+      ],
+      "errors": 0
+    }
+  }
+}
