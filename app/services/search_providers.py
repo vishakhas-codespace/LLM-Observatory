@@ -24,7 +24,7 @@ logger = logging.getLogger("observatory.search")
 
 SearchFn = Callable[[str], list[dict]]
 
-PER_PROVIDER = 2        # hits requested from each provider for one claim
+PER_PROVIDER = 3        # hits requested from each provider for one claim
 MAX_HITS_PER_CLAIM = 4  # cap after merging, keeps the judge prompt small
 
 _TAG = re.compile(r"<[^>]+>")
@@ -76,8 +76,17 @@ def _request(provider: str, call: Callable[[], dict], parse: Callable[[dict], li
         return []
 
 
+def _wikipedia_searched_separately() -> bool:
+    names = [n.strip().lower() for n in os.getenv("SEARCH_PROVIDER", "").split(",")]
+    return "wikipedia" in names
+
+
 def search_tavily(query: str, key: str, limit: int = PER_PROVIDER) -> list[dict]:
-    body = json.dumps({"query": query, "max_results": limit, "search_depth": "basic"}).encode()
+    payload = {"query": query, "max_results": limit, "search_depth": "basic"}
+    if _wikipedia_searched_separately():
+        # Wikipedia already has its own lookup; ask Tavily for other websites so evidence is varied.
+        payload["exclude_domains"] = ["wikipedia.org"]
+    body = json.dumps(payload).encode()
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
     return _request("tavily", lambda: retrieval._fetch_json("https://api.tavily.com/search", body, headers), parse_tavily)
 

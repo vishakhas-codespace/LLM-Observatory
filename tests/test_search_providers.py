@@ -99,3 +99,14 @@ def test_web_and_wikipedia_merge_and_quality(monkeypatch):
     ev = retrieval.retrieve_evidence([claim])
     assert {e.domain for e in ev} == {"www.nasa.gov", "en.wikipedia.org"}
     assert next(e for e in ev if "nasa" in e.domain).quality >= 0.9
+
+
+def test_tavily_skips_wikipedia_when_wikipedia_is_searched_separately(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(retrieval, "_fetch_json", lambda url, data=None, headers=None: seen.update(data=data) or {"results": []})
+    monkeypatch.setenv("SEARCH_PROVIDER", "tavily,wikipedia")
+    sp.search_tavily("q", "KEY")
+    assert b"exclude_domains" in seen["data"] and b"wikipedia.org" in seen["data"]
+    monkeypatch.setenv("SEARCH_PROVIDER", "tavily")
+    sp.search_tavily("q", "KEY")
+    assert b"exclude_domains" not in seen["data"]
