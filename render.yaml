@@ -16,3 +16,5 @@ services:
         sync: false
       - key: SCRAPE_PAGES
         value: "1"
+      - key: ADMIN_KEY
+        sync: false

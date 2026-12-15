@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
@@ -10,10 +11,20 @@ def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:8]}"
 
 
+def max_text_chars() -> int:
+    try:
+        return max(1, int(os.getenv("MAX_TEXT_CHARS", "4000")))
+    except ValueError:
+        return 4000
+
+
 def require_text(value: str) -> str:
-    """Reject empty or whitespace-only text. The text itself is returned unchanged."""
+    """Reject empty, whitespace-only or overly long text. The text itself is returned unchanged."""
     if not value.strip():
         raise ValueError("text must not be empty")
+    limit = max_text_chars()
+    if len(value) > limit:
+        raise ValueError(f"text is too long ({len(value)} characters); the limit is {limit}")
     return value
 
 

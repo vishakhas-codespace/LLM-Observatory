@@ -37,8 +37,8 @@ def critic_node(state: GraphState) -> dict:
 
 
 def retrieval_node(state: GraphState) -> dict:
-    # REAL: Wikipedia lookup, no API key. Claims without a result get no evidence
-    # and are marked unverifiable later. This node never raises.
+    # REAL: web search (SEARCH_PROVIDER, e.g. Tavily + Wikipedia) with page scraping.
+    # Claims without a result get no evidence and are marked unverifiable later. Never raises.
     try:
         return {"evidence": retrieve_evidence(state.get("claims", []))}
     except Exception as e:
@@ -47,9 +47,9 @@ def retrieval_node(state: GraphState) -> dict:
 
 
 def verification_node(state: GraphState) -> dict:
-    # REAL: one judge (Groq) compares each checkable claim with its evidence.
-    # Claims with no evidence are "unverifiable". If the judge fails, every claim
-    # is marked unverifiable instead of crashing the run.
+    # REAL: two independent judges (two Groq models) compare each checkable claim with
+    # its evidence. Claims with no evidence are "unverifiable". If both judges fail,
+    # every claim is marked unverifiable instead of crashing the run.
     claims = [c for c in state.get("claims", []) if c.checkable]
     evidence = state.get("evidence", [])
     try:

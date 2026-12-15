@@ -15,17 +15,20 @@ import logging
 import os
 import re
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 
 from app.services import page_scraper, retrieval
 from app.services.cache import cached
+from app.services.domain_quality import domain_quality
 
 logger = logging.getLogger("observatory.search")
 
 SearchFn = Callable[[str], list[dict]]
 
-PER_PROVIDER = 2        # hits requested from each provider for one claim
+PER_PROVIDER = 3        # hits requested from each provider for one claim
 MAX_HITS_PER_CLAIM = 4  # cap after merging, keeps the judge prompt small
+MAX_PER_SITE = 1        # at most one result per website, so evidence comes from different sources
 
 _TAG = re.compile(r"<[^>]+>")
 
@@ -76,8 +79,17 @@ def _request(provider: str, call: Callable[[], dict], parse: Callable[[dict], li
         return []
 
 
+def _wikipedia_searched_separately() -> bool:
+    names = [n.strip().lower() for n in os.getenv("SEARCH_PROVIDER", "").split(",")]
+    return "wikipedia" in names
+
+
 def search_tavily(query: str, key: str, limit: int = PER_PROVIDER) -> list[dict]:
-    body = json.dumps({"query": query, "max_results": limit, "search_depth": "basic"}).encode()
+    payload = {"query": query, "max_results": limit, "search_depth": "basic"}
+    if _wikipedia_searched_separately():
+        # Wikipedia already has its own lookup; ask Tavily for other websites so evidence is varied.
+        payload["exclude_domains"] = ["wikipedia.org"]
+    body = json.dumps(payload).encode()
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
     return _request("tavily", lambda: retrieval._fetch_json("https://api.tavily.com/search", body, headers), parse_tavily)
 
@@ -118,17 +130,51 @@ def build_provider(name: str) -> Optional[SearchFn]:
     return cached(lambda query: page_scraper.enrich_hits(function(query, key), query), name)
 
 
-def merge_hits(result_lists: list[list[dict]], limit: int = MAX_HITS_PER_CLAIM) -> list[dict]:
-    """Combine provider results in priority order, drop repeated URLs, keep at most `limit`."""
-    seen: set[str] = set()
+def _site(url: str) -> str:
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().removeprefix("www.")
+    if host.endswith(".wikipedia.org"):
+        return "wikipedia.org"  # en.wikipedia.org and en.m.wikipedia.org are one source
+    return host
+
+
+def _same_text(a: frozenset, b: frozenset) -> bool:
+    """Near-duplicate passages (mirrors, syndicated copies): 80%+ of keywords shared."""
+    if not a or not b:
+        return False
+    return len(a & b) / min(len(a), len(b)) >= 0.8
+
+
+def merge_hits(result_lists: list[list[dict]], limit: int = MAX_HITS_PER_CLAIM, claim: str = "") -> list[dict]:
+    """Combine provider results into a short, varied, relevant evidence list.
+
+    - drops repeated URLs and near-duplicate passages,
+    - keeps at most MAX_PER_SITE results from one website (source diversity),
+    - with `claim` given, ranks by keyword overlap with the claim, then source quality;
+      ties keep provider priority order,
+    - keeps at most `limit`.
+    """
+    seen_urls: set[str] = set()
+    per_site: dict[str, int] = {}
+    texts: list[frozenset] = []
     merged: list[dict] = []
     for hits in result_lists:
         for hit in hits:
             url = hit["url"].rstrip("/")
-            if url in seen:
+            site = _site(url)
+            words = retrieval.keywords(hit.get("snippet", ""))
+            if url in seen_urls or per_site.get(site, 0) >= MAX_PER_SITE:
                 continue
-            seen.add(url)
+            if any(_same_text(words, t) for t in texts):
+                continue
+            seen_urls.add(url)
+            per_site[site] = per_site.get(site, 0) + 1
+            texts.append(words)
             merged.append(hit)
+    if claim:
+        wanted = retrieval.keywords(claim)
+        order = {id(h): i for i, h in enumerate(merged)}
+        merged.sort(key=lambda h: (-len(wanted & retrieval.keywords(h.get("snippet", ""))),
+                                   -domain_quality(h["url"]), order[id(h)]))
     return merged[:limit]
 
 
@@ -142,6 +188,8 @@ def default_search() -> SearchFn:
         return providers[0]
 
     def combined(query: str) -> list[dict]:
-        return merge_hits([p(query) for p in providers])
+        with ThreadPoolExecutor(max_workers=len(providers)) as pool:  # providers searched side by side
+            results = list(pool.map(lambda p: p(query), providers))
+        return merge_hits(results, claim=query)
 
     return combined

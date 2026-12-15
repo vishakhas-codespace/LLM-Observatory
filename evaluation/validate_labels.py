@@ -78,7 +78,7 @@ def agreement(rows_a: list[dict[str, str]], rows_b: list[dict[str, str]]):
 
 def main(argv: list[str]) -> int:
     if not argv or len(argv) > 2:
-        print("Usage: python eval/validate_labels.py <labels.csv> [other_labeller.csv]")
+        print("Usage: python -m evaluation.validate_labels <labels.csv> [other_labeller.csv]")
         return 2
 
     rows = load_rows(Path(argv[0]))

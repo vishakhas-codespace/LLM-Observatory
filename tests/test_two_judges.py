@@ -71,9 +71,31 @@ def test_one_judge_failing_falls_back_to_the_other(monkeypatch):
     v = verification.run_verification([c], [_evidence(c)])["verdicts"][0]
     assert v.verdict == VerdictLabel.SUPPORTED
     assert [r.judge_name for r in v.judge_results] == ["judge_1"]
-    assert v.judges_agree is True
+    # kept, but marked as not cross-checked so the run cannot claim high confidence
+    assert v.judges_agree is False
+    assert "not cross-checked" in v.uncertainty_notes
 
 
 def test_disagreement_lowers_the_confidence_label():
     assert confidence_label(1.0, 0.8, judges_agree=True) == "high"
     assert confidence_label(1.0, 0.8, judges_agree=False) == "medium"
+
+
+def test_judge_that_skips_a_claim_leaves_it_single_checked(monkeypatch):
+    a, b = Claim(text="A"), Claim(text="B")
+    both = {"verdicts": [{"claim_id": a.id, "verdict": "supported", "confidence": 0.9},
+                         {"claim_id": b.id, "verdict": "refuted", "confidence": 0.9}]}
+    only_a = {"verdicts": [{"claim_id": a.id, "verdict": "supported", "confidence": 0.9}]}
+    wrap = lambda d: {"data": d, "tokens": 10, "latency_s": 1.0}
+    fake, _ = _fake({J1: wrap(both), J2: wrap(only_a)})
+    monkeypatch.setattr(verification, "chat_json", fake)
+    out = {v.claim_id: v for v in verification.run_verification([a, b], [_evidence(a), _evidence(b)])["verdicts"]}
+    assert out[a.id].judges_agree is True and len(out[a.id].judge_results) == 2
+    assert out[b.id].verdict == VerdictLabel.REFUTED and out[b.id].judges_agree is False
+
+
+def test_evidence_is_delimited_in_the_judge_prompt():
+    c = Claim(text="A")
+    listing = verification.build_listing([c], {c.id: [_evidence(c)]})
+    assert "<<<" in listing and ">>>" in listing
+    assert "untrusted" in verification.SYSTEM_PROMPT

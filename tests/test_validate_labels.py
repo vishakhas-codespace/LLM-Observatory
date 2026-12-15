@@ -1,8 +1,4 @@
-﻿import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eval"))
-from validate_labels import agreement, validate  # noqa: E402
+from evaluation.validate_labels import agreement, validate
 
 
 def row(cid, verdict, htype=""):

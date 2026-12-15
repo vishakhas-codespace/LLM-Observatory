@@ -1,0 +1,397 @@
+{
+  "label_status": "DRAFT",
+  "rows": {
+    "LLM Observatory": [
+      {
+        "id": "c25",
+        "claim": "The Taj Mahal is located in Delhi.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c27",
+        "claim": "Marie Curie was born in France.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c03",
+        "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+        "gold": "supported",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c17",
+        "claim": "The Eiffel Tower was completed in 1925.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c33",
+        "claim": "The Eiffel Tower is 330 metres tall and was the tallest structure in the world until 1950.",
+        "gold": "partially_supported",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c32",
+        "claim": "Water boils at 50 degrees Celsius at sea level.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c26",
+        "claim": "Mahatma Gandhi was the first Prime Minister of India.",
+        "gold": "refuted",
+        "pred": "unverifiable",
+        "confidence": 0.9,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c20",
+        "claim": "The capital of Australia is Sydney.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.96,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c31",
+        "claim": "The Amazon River is located in Africa.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c23",
+        "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c38",
+        "claim": "Canberra is the capital of Australia and its largest city.",
+        "gold": "partially_supported",
+        "pred": "refuted",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": 2
+      },
+      {
+        "id": "c14",
+        "claim": "Canberra is the capital of Australia.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": 2
+      }
+    ],
+    "Baseline: single LLM": [
+      {
+        "id": "c25",
+        "claim": "The Taj Mahal is located in Delhi.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c27",
+        "claim": "Marie Curie was born in France.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c03",
+        "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c17",
+        "claim": "The Eiffel Tower was completed in 1925.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c33",
+        "claim": "The Eiffel Tower is 330 metres tall and was the tallest structure in the world until 1950.",
+        "gold": "partially_supported",
+        "pred": "refuted",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c32",
+        "claim": "Water boils at 50 degrees Celsius at sea level.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c26",
+        "claim": "Mahatma Gandhi was the first Prime Minister of India.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c20",
+        "claim": "The capital of Australia is Sydney.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c31",
+        "claim": "The Amazon River is located in Africa.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c23",
+        "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+        "gold": "refuted",
+        "pred": "refuted",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c38",
+        "claim": "Canberra is the capital of Australia and its largest city.",
+        "gold": "partially_supported",
+        "pred": "partially_supported",
+        "confidence": 0.95,
+        "error": null,
+        "evidence_found": null
+      },
+      {
+        "id": "c14",
+        "claim": "Canberra is the capital of Australia.",
+        "gold": "supported",
+        "pred": "supported",
+        "confidence": 0.99,
+        "error": null,
+        "evidence_found": null
+      }
+    ]
+  },
+  "summaries": {
+    "LLM Observatory": {
+      "n": 12,
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.5138888888888888,
+      "refuted_precision": 0.875,
+      "coverage": 0.75,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "support": 2
+        },
+        "refuted": {
+          "precision": 0.875,
+          "recall": 0.875,
+          "f1": 0.875,
+          "support": 8
+        },
+        "partially_supported": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "conflicting": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "unverifiable": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 1,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 1
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 7,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 1
+        },
+        "partially_supported": {
+          "supported": 0,
+          "refuted": 1,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 1
+        },
+        "conflicting": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "unverifiable": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        }
+      },
+      "calibration": [
+        {
+          "bin": "0.90-1.00",
+          "n": 12,
+          "accuracy": 0.6666666666666666,
+          "mean_confidence": 0.9541666666666666
+        }
+      ],
+      "errors": 0
+    },
+    "Baseline: single LLM": {
+      "n": 12,
+      "accuracy": 0.9166666666666666,
+      "macro_f1": 0.869281045751634,
+      "refuted_precision": 0.8888888888888888,
+      "coverage": 1.0,
+      "per_class": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "refuted": {
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "f1": 0.9411764705882353,
+          "support": 8
+        },
+        "partially_supported": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "support": 2
+        },
+        "conflicting": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "unverifiable": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 2,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "refuted": {
+          "supported": 0,
+          "refuted": 8,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "partially_supported": {
+          "supported": 0,
+          "refuted": 1,
+          "partially_supported": 1,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "conflicting": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        },
+        "unverifiable": {
+          "supported": 0,
+          "refuted": 0,
+          "partially_supported": 0,
+          "conflicting": 0,
+          "unverifiable": 0
+        }
+      },
+      "calibration": [
+        {
+          "bin": "0.90-1.00",
+          "n": 12,
+          "accuracy": 0.9166666666666666,
+          "mean_confidence": 0.9833333333333334
+        }
+      ],
+      "errors": 0
+    }
+  }
+}
