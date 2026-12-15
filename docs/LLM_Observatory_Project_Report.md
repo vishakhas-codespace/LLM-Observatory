@@ -14,7 +14,7 @@
 
 ## Abstract
 
-Large language models write fluent answers that can contain false, outdated or unsupported statements. LLM Observatory is a multi-agent web application that checks such answers claim by claim instead of trusting them. An Understanding Agent splits the answer into atomic claims; a Critic Agent flags reasoning weaknesses and marks high-priority claims; a retrieval service gathers evidence for each claim from several public websites (Tavily web search and Wikipedia), reading the best-matching paragraph from each page while respecting robots.txt; and a Verification Agent runs two independent judges on two different language models, treating their disagreement as a *conflicting* verdict. A deterministic formula turns the verdicts into a credibility score and a coverage measure that can be recomputed by hand. The system is built with LangGraph, Groq, FastAPI, Pydantic and SQLite, has an interactive web report, a REST API and a Python SDK, records per-agent latency, tokens and cost, and is deployed on Render. An automated test suite of 148 tests passes, and an evaluation on 48 labelled claims compares the system with a single-LLM baseline.
+Large language models write fluent answers that can contain false, outdated or unsupported statements. LLM Observatory is a multi-agent web application that checks such answers claim by claim instead of trusting them. An Understanding Agent splits the answer into atomic claims; a Critic Agent flags reasoning weaknesses and marks high-priority claims; a retrieval service gathers evidence for each claim from several public websites (Tavily web search and Wikipedia), reading the best-matching paragraph from each page while respecting robots.txt; and a Verification Agent runs two independent judges on two different language models, treating their disagreement as a *conflicting* verdict. A deterministic formula turns the verdicts into a credibility score and a coverage measure that can be recomputed by hand. The system is built with LangGraph, Groq, FastAPI, Pydantic and SQLite, has an interactive web report, a REST API and a Python SDK, records per-agent latency, tokens and cost, and is deployed on Render. An automated test suite of 156 tests passes, and an evaluation on 48 labelled claims compares the system with a single-LLM baseline.
 
 ## 1. Introduction
 
@@ -74,7 +74,7 @@ LLM Observatory combines claim-level checking, live multi-source evidence and tw
 ### 3.2 Non-functional requirements
 
 - **Reliability**: a failing agent, judge, website or search provider must not crash a run; the pipeline degrades gracefully.
-- **Security**: API keys are kept in environment variables, never in code; retrieved web text is treated as untrusted.
+- **Security**: API keys are kept in environment variables, never in code; retrieved web text is treated as untrusted; the public demo limits each visitor to 5 analyses a minute and 30 a day, the whole site to 300 a day and texts to 4,000 characters, and the run history can only be listed from the server itself or with an administrator key.
 - **Responsible crawling**: robots.txt is respected; only public addresses are fetched; time, size and rate limits apply.
 - **Transparency**: every verdict links to its evidence; the score is reproducible.
 - **Testability**: the test suite runs without network access or API keys.
@@ -128,6 +128,7 @@ The pipeline is a LangGraph `StateGraph` (`app/graph/workflow.py`) with five nod
 | Source quality | `app/services/domain_quality.py` | Gives each source a quality weight from its domain (for example institutional and scientific sites high, user-generated sites low). |
 | Verification Agent | `app/agents/verification.py` | Runs the two judges and combines their verdicts (section 7). |
 | Scoring service | `app/services/scoring.py` | Deterministic credibility, coverage and confidence (section 8). |
+| Rate limiting | `app/services/rate_limit.py` | Per-visitor and whole-site limits on analyses for the public demo. |
 | Storage | `app/services/storage.py` | Saves each report as JSON in SQLite with summary columns. |
 | API | `app/api/main.py` | FastAPI endpoints and the web report page (section 9). |
 | Observability | `app/services/metrics.py` | Records latency and tokens per agent; cost is estimated from tokens. |
@@ -236,7 +237,7 @@ High-priority claims have weight 2; other claims weight 1.
 | POST | `/ui/analyze` | Same pipeline with a simplified result for the Streamlit frontend |
 | POST | `/ingest` | Accepts an answer from the SDK; returns 202 and a `run_id`; checks it in the background |
 | GET | `/results/{run_id}` | Returns a stored report (404 until finished) |
-| GET | `/runs` | Lists recent runs |
+| GET | `/runs` | Lists recent runs (private: localhost or administrator key) |
 
 Example request body for `/analyze`:
 
@@ -248,11 +249,12 @@ The report contains the claims, critic findings, evidence (title, URL, domain, s
 
 ## 10. Testing
 
-The test suite uses pytest and replaces every network call and LLM call with test doubles, so it runs offline in a few seconds. Latest result: **148 passed, 0 failed**.
+The test suite uses pytest and replaces every network call and LLM call with test doubles, so it runs offline in a few seconds. Latest result: **156 passed, 0 failed**.
 
 | Area | Test file(s) | Tests |
 |---|---|---|
 | API input validation and `/health` | test_blank_input.py | 14 |
+| Public-demo protection (rate limits, text length, private history) | test_protection.py | 8 |
 | Search cache | test_cache.py | 7 |
 | Prompt-injection cleaning | test_content_safety.py | 6 |
 | Source quality | test_domain_quality.py | 5 |
@@ -303,7 +305,7 @@ Scraping the NASA Apollo 11 mission page for the claim "Michael Collins stayed i
 
 ## 12. Conclusion
 
-LLM Observatory shows that the reliability of an AI answer can be assessed sentence by sentence, with every judgement tied to evidence a reader can open. The project combines three LLM agents with ordinary, testable backend services: multi-source retrieval with responsible web scraping, prompt-injection cleaning, two-model verification that exposes disagreement instead of hiding it, and a deterministic score that separates how reliable the checked claims are (credibility) from how much of the answer could be checked at all (coverage). The system is deployed on the web, exposes a REST API and an SDK, records latency, tokens and cost for every run, and is covered by 148 automated tests. The evaluation against a single-LLM baseline gives an honest picture of where evidence-based checking helps (fewer false accusations of error, visible sources) and where it currently trails a model's memory on well-known facts.
+LLM Observatory shows that the reliability of an AI answer can be assessed sentence by sentence, with every judgement tied to evidence a reader can open. The project combines three LLM agents with ordinary, testable backend services: multi-source retrieval with responsible web scraping, prompt-injection cleaning, two-model verification that exposes disagreement instead of hiding it, and a deterministic score that separates how reliable the checked claims are (credibility) from how much of the answer could be checked at all (coverage). The system is deployed on the web, exposes a REST API and an SDK, records latency, tokens and cost for every run, and is covered by 156 automated tests. The evaluation against a single-LLM baseline gives an honest picture of where evidence-based checking helps (fewer false accusations of error, visible sources) and where it currently trails a model's memory on well-known facts.
 
 ## References
 

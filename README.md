@@ -19,6 +19,7 @@ Live demo: https://llm-observatory-uero.onrender.com (free hosting: the first re
 - **Deterministic credibility score (formula v1.0).** Supported = 1, partially supported or conflicting = 0.5, refuted = 0; high-priority claims weigh double. Unverifiable claims are left out of credibility and lower **coverage** instead, so a vague answer cannot score well by saying nothing checkable.
 - **Observability.** Every run records per-agent latency, token usage and estimated cost, and is stored in SQLite.
 - **Interactive report.** The web page shows a credibility ring, a "claim sky" (one star per claim, coloured by verdict) and an evidence inspector listing every source with its title, URL, how it was read (scraped from the page, search snippet or Wikipedia article), whether the judges used it, and its quality score.
+- **Public-demo protection.** Each visitor can run 5 analyses a minute and 30 a day, the whole site at most 300 a day, and texts are limited to 4,000 characters, so the free API quota cannot be drained. The run history (`GET /runs`) is private: only your own machine or the holder of `ADMIN_KEY` can list it. API keys never leave the server.
 - **`@observe` SDK.** One decorator sends any Python app's AI answers to the Observatory in the background.
 - **Evaluation.** A calibration script compares the system with a single-LLM baseline on a labelled claim set.
 
@@ -111,6 +112,10 @@ Open `.env` and fill in your own keys. Never commit `.env` (it is in `.gitignore
 | `SEARCH_CACHE_TTL_S` | no | Search cache lifetime in seconds (default 3600, `0` = off) |
 | `COST_PER_1M_TOKENS` | no | USD per million tokens, used for the estimated cost (default 0) |
 | `DB_PATH` | no | SQLite file (default `observatory.db`) |
+| `MAX_TEXT_CHARS` | no | Longest text accepted per analysis (default 4000) |
+| `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` | no | Analyses allowed per visitor (defaults 5 and 30; `0` = off) |
+| `DAILY_RUN_CAP` | no | Analyses allowed for the whole site per 24 hours (default 300) |
+| `ADMIN_KEY` | no | Lets you read `GET /runs` from outside your own machine (send it as the `X-Admin-Key` header) |
 
 ## Running
 
@@ -150,14 +155,14 @@ Interactive documentation: `http://127.0.0.1:8000/docs`.
 | `POST /ui/analyze` | Same pipeline, simplified result for the Streamlit frontend |
 | `POST /ingest` | Accepts an answer from the SDK, returns `202` and a `run_id`, checks it in the background |
 | `GET /results/{run_id}` | A stored report (404 until the run has finished) |
-| `GET /runs` | Recent runs |
+| `GET /runs` | Recent runs (private: localhost or `X-Admin-Key` only) |
 
 ```powershell
 $body = @{ mode = "response_verification"; text = "The Eiffel Tower is in Paris. It was completed in 1925." } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/analyze -ContentType "application/json" -Body $body
 ```
 
-`mode` is `response_verification` (check an AI answer) or `prompt_analysis` (check the premises of a prompt). Blank text is rejected with `422`.
+`mode` is `response_verification` (check an AI answer) or `prompt_analysis` (check the premises of a prompt). Blank text or text over the length limit is rejected with `422`; going over a rate limit returns `429` with a `Retry-After` header.
 
 The report contains `claims`, `critic_findings`, `evidence` (title, url, domain, snippet, quality, extraction), `verdicts` (verdict, rationale, uncertainty_notes, evidence_ids, judge_results, judges_agree), `score` (credibility, coverage, confidence, components, formula_version) and `metrics` (per-agent latency, tokens, cost).
 
@@ -186,7 +191,7 @@ Compares LLM Observatory with a single LLM answering from memory, on the labelle
 
 The service is deployed from `render.yaml` (Docker, free plan) and redeploys automatically when `main` changes on GitHub.
 
-1. In the Render dashboard open the **llm-observatory** service → **Environment** and set `GROQ_API_KEY` and `SEARCH_API_KEY` (typed there, never committed). `GROQ_MODEL`, `SEARCH_PROVIDER=tavily,wikipedia` and `SCRAPE_PAGES=1` come from `render.yaml`.
+1. In the Render dashboard open the **llm-observatory** service → **Environment** and set `GROQ_API_KEY`, `SEARCH_API_KEY` and, optionally, `ADMIN_KEY` (typed there, never committed). `GROQ_MODEL`, `SEARCH_PROVIDER=tavily,wikipedia` and `SCRAPE_PAGES=1` come from `render.yaml`.
 2. Merge changes into `main`; Render rebuilds and redeploys.
 3. Check `https://llm-observatory-uero.onrender.com/health`: it should list `tavily` and `wikipedia`, `"scraping": true` and both judge models.
 
