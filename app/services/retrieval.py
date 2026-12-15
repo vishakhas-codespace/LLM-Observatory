@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 
 from app.schemas.models import Claim, Evidence
+from app.services.content_safety import clean_text
 from app.services.domain_quality import domain_quality
 
 API_URL = "https://en.wikipedia.org/w/api.php"
@@ -185,12 +186,15 @@ def retrieve_evidence(claims: list[Claim], search: Optional[SearchFn] = None) ->
     for claim, hits in zip(targets, found):
         for hit in hits:
             domain = urllib.parse.urlparse(hit["url"]).netloc
+            snippet = clean_text(hit["snippet"], EXTRACT_CHARS)
+            if not snippet:
+                continue
             evidence.append(Evidence(
                 claim_id=claim.id,
-                title=hit["title"],
+                title=clean_text(hit["title"], 200) or domain,
                 url=hit["url"],
                 domain=domain,
-                snippet=hit["snippet"],
+                snippet=snippet,  # web text is untrusted: cleaned before any agent reads it
                 quality=domain_quality(domain),
                 extraction=hit.get("source"),
             ))
