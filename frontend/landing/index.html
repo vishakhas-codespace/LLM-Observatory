@@ -152,8 +152,8 @@ footer .in{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
  <div class="route" aria-label="Verification pipeline">
   <span class="tok" aria-hidden="true"></span>
   <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7h18M4 13h12M4 19h15" stroke="#52D9F2" stroke-width="2" stroke-linecap="round"/></svg></div><div><h3>Split into claims</h3><p>The Understanding Agent breaks the response into atomic, checkable statements. Claims that matter more are marked high priority.</p></div></div>
-  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#52D9F2" stroke-width="2"/><path d="M16 16l6 6" stroke="#52D9F2" stroke-width="2.4" stroke-linecap="round"/></svg></div><div><h3>Gather evidence</h3><p>A retrieval service looks up sources for each claim (currently Wikipedia), keeping a snippet and a source-quality score.</p></div></div>
-  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 4v18M5 8h16" stroke="#9875FF" stroke-width="2" stroke-linecap="round"/><path d="M2 15l3-7 3 7a3 3 0 0 1-6 0zM18 15l3-7 3 7a3 3 0 0 1-6 0z" fill="#9875FF"/></svg></div><div><h3>Judge the evidence</h3><p>The Verification Agent rules on each claim using only the retrieved evidence. No evidence means unverifiable, never a guess.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#52D9F2" stroke-width="2"/><path d="M16 16l6 6" stroke="#52D9F2" stroke-width="2.4" stroke-linecap="round"/></svg></div><div><h3>Gather evidence</h3><p>A retrieval service searches the web (Tavily) and Wikipedia for each claim, scrapes the best-matching paragraph from each page where the site allows it, and gives every source a quality score.</p></div></div>
+  <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 4v18M5 8h16" stroke="#9875FF" stroke-width="2" stroke-linecap="round"/><path d="M2 15l3-7 3 7a3 3 0 0 1-6 0zM18 15l3-7 3 7a3 3 0 0 1-6 0z" fill="#9875FF"/></svg></div><div><h3>Judge the evidence</h3><p>Two judges on two different models rule on each claim using only the retrieved evidence. If they disagree, the claim is marked conflicting. No evidence means unverifiable, never a guess.</p></div></div>
   <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 21V5h13l-3 4 3 4H5" fill="none" stroke="#9875FF" stroke-width="2" stroke-linejoin="round"/></svg></div><div><h3>Critic pass</h3><p>The Critic Agent flags absolute statements, missing context and reasoning links between claims.</p></div></div>
   <div class="stn"><div class="dot"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="#1d2538" stroke-width="4"/><circle cx="13" cy="13" r="9" fill="none" stroke="#9875FF" stroke-width="4" stroke-dasharray="40 57" transform="rotate(-90 13 13)"/></svg></div><div><h3>Score</h3><p>Weighted credibility and coverage are computed by plain code from the claim data, with the formula version stamped on the report.</p></div></div>
  </div>
@@ -221,6 +221,7 @@ $('resp').addEventListener('keydown',e=>{const s=e.target.closest('.s');if(s&&e.
 // claim sky, drawn at real size
 const sky=$('sky'),ys=[.5,.24,.74,.3,.78,.46];
 const split=c=>c.judges.length>1&&new Set(c.judges).size>1;
+const HOW={page:'Scraped from the page',snippet:'Search-result snippet',wikipedia:'Wikipedia article'};
 function drawSky(){const W=sky.clientWidth,H=sky.clientHeight;if(!W||!H)return;
  const n=D.claims.length,mx=Math.max(40,W*.09),pos={};
  D.claims.forEach((c,i)=>pos[c.id]={x:n>1?mx+i*((W-2*mx)/(n-1)):W/2,y:24+ys[i%ys.length]*(H-70)});
@@ -250,11 +251,12 @@ function pick(id){sel=id;const c=D.claims.find(x=>x.id===id);if(!c){$('insp').in
  <div style="font:400 23px/1.25 'Instrument Serif',serif;margin-bottom:10px">${esc(c.text)}</div>
  <span class="chip" style="color:${col};border-color:${col}">${esc(LBL[c.verdict]||nice(c.verdict))}</span>${c.priority==='high'?'<span class="chip" style="color:#c4cbdb;border-color:#34405e">High priority</span>':''}${c.halluc?`<span class="chip" style="color:#c9b8ff;border-color:#9875FF">${esc(nice(c.halluc))}</span>`:''}
  <p style="margin:8px 0">${esc(c.rationale)}</p>
- <div class="sub">${esc(judgeLine)}${dis?' They disagreed, so confidence is lower.':''}</div>
+ <div class="sub">${esc(judgeLine)}${dis?' They disagreed, so confidence is lower.':''}</div>${c.note?`<div class="sub" style="margin-top:6px">${esc(c.note)}</div>`:''}
  ${flags.map(f=>`<div class="sub" style="margin-top:8px;border-left:2px solid var(--vio);padding-left:8px">Critic: ${esc(f.category)}. ${esc(f.text)}</div>`).join('')}
  <p class="lbl" style="margin-top:14px">Sources (${c.evidence.length})</p>
  ${c.evidence.length?c.evidence.map(e=>{const u=safeUrl(e.url),head=e.title?esc(e.title):esc(e.domain);
-   return `<div class="ev"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}</a>`:head}</b>${e.title&&e.domain?` <span class="sub">${esc(e.domain)}</span>`:''}<div class="sub">${esc(e.snippet)}</div>${typeof e.quality==='number'?`<div class="bar"><i style="width:${Math.max(0,Math.min(1,e.quality))*100}%"></i></div><div class="sub">Source quality ${Math.round(e.quality*100)}/100</div>`:''}</div>`}).join(''):'<div class="sub">No reliable source found. This claim is left out of credibility and lowers coverage.</div>'}`}
+   const how=HOW[e.how]||'',tags=[how,e.used?'Used by the judges':''].filter(Boolean);
+   return `<div class="ev"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}</a>`:head}</b>${e.title&&e.domain?` <span class="sub">${esc(e.domain)}</span>`:''}${tags.length?`<div class="sub" style="color:var(--cy,#52D9F2);font-size:13px">${tags.map(esc).join(' · ')}</div>`:''}${u?`<div class="sub" style="font-size:12px;word-break:break-all">${esc(u)}</div>`:''}<div class="sub">${esc(e.snippet)}</div>${typeof e.quality==='number'?`<div class="bar"><i style="width:${Math.max(0,Math.min(1,e.quality))*100}%"></i></div><div class="sub">Source quality ${Math.round(e.quality*100)}/100</div>`:''}</div>`}).join(''):'<div class="sub">No reliable source found. This claim is left out of credibility and lowers coverage.</div>'}`}
 
 function drawRows(){
  $('rows').innerHTML=`<div class="row"><span>Claim</span><span>Statement</span><span class="n">Weight</span><span class="n">Points</span><span>Verdict</span></div>`+
@@ -288,13 +290,15 @@ function fromReport(r){
  const idx={};
  const claims=(r.claims||[]).filter(c=>c.checkable!==false).map((c,i)=>{
   const v=vd[c.id]||{};idx[c.id]='c'+(i+1);
-  const picked=(v.evidence_ids||[]).map(id=>evById[id]).filter(Boolean);
-  const shown=picked.length?picked:(evByClaim[c.id]||[]);
+  const used=new Set(v.evidence_ids||[]);
+  const all=evByClaim[c.id]||[];
+  const shown=[...all.filter(e=>used.has(e.id)),...all.filter(e=>!used.has(e.id))];
   const verdict=v.verdict||'unverifiable';
   const judges=(v.judge_results||[]).map(j=>j.verdict);
   return {id:c.id,label:'c'+(i+1),text:c.text,priority:c.priority==='high'?'high':'normal',verdict,
-   halluc:v.hallucination_type||null,judges:judges.length?judges:[verdict],rationale:v.rationale||'',
-   evidence:shown.map(e=>({domain:e.domain,title:e.title,url:e.url,quality:typeof e.quality==='number'?e.quality:null,snippet:e.snippet}))}});
+   halluc:v.hallucination_type||null,judges:judges.length?judges:[verdict],rationale:v.rationale||'',note:v.uncertainty_notes||'',
+   evidence:shown.map(e=>({domain:e.domain,title:e.title,url:e.url,quality:typeof e.quality==='number'?e.quality:null,snippet:e.snippet,
+    how:e.extraction||(/wikipedia\.org$/.test(e.domain||'')?'wikipedia':''),used:used.has(e.id)}))}});
  const critic=(r.critic_findings||[]).map(f=>({category:f.category,text:f.explanation,claims:(f.claim_ids||[]).filter(id=>idx[id])}));
  const m=r.metrics||{};const lat=(m.agent_latency_s||{}).total;
  return {run_id:r.run_id,live:true,claims,critic,confidence:(r.score||{}).confidence||null,

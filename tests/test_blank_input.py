@@ -45,3 +45,14 @@ def test_blank_input_returns_422_and_runs_nothing(monkeypatch, path, body):
     resp = TestClient(main.app).post(path, json=body)
     assert resp.status_code == 422
     assert calls == []
+
+
+def test_health_reports_setup_without_secrets(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.api.main import app
+    monkeypatch.setenv("SEARCH_PROVIDER", "tavily,wikipedia")
+    monkeypatch.setenv("SEARCH_API_KEY", "tvly-secret-value")
+    body = TestClient(app).get("/health").json()
+    assert body["status"] == "ok" and body["search_providers"] == ["tavily", "wikipedia"]
+    assert body["web_search_key_set"] is True and len(body["judges"]) == 2
+    assert "tvly-secret-value" not in str(body)

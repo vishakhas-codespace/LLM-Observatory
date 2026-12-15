@@ -49,7 +49,22 @@ def landing_page():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    """Liveness plus the active retrieval and judge set-up. Never includes key values."""
+    from app.agents.verification import JUDGES
+    from app.services import page_scraper
+    from app.services.search_providers import WEB_PROVIDERS
+
+    names = [n.strip().lower() for n in os.getenv("SEARCH_PROVIDER", "wikipedia").split(",") if n.strip()]
+    key_set = bool(os.getenv("SEARCH_API_KEY", "").strip())
+    active = [n for n in names if n == "wikipedia" or (n in WEB_PROVIDERS and key_set)] or ["wikipedia"]
+    return {
+        "status": "ok",
+        "search_providers": active,
+        "web_search_key_set": key_set,
+        "scraping": page_scraper.scraping_enabled() and any(n in WEB_PROVIDERS for n in active),
+        "judges": [model for _, model in JUDGES],
+        "llm_key_set": bool(os.getenv("GROQ_API_KEY", "").strip()),
+    }
 
 
 def run_pipeline(req: AnalyzeRequest, run_id: Optional[str] = None) -> Report:
