@@ -9,6 +9,7 @@ It is careful by design:
 - only http(s) pages, never private, local or internal addresses
 - robots.txt is respected (a site that disallows us is not scraped)
 - a time limit and a size limit per page; only HTML is parsed
+- at most MAX_CONCURRENT_PAGES pages at once, and a pause between requests to one site
 - any failure falls back to the original snippet, so a run never breaks
 
 Set SCRAPE_PAGES=0 to turn scraping off and keep snippets only.
@@ -19,6 +20,7 @@ import os
 import re
 import socket
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,7 +35,9 @@ logger = logging.getLogger("observatory.scraper")
 
 PAGE_TIMEOUT_S = 6
 MAX_PAGE_BYTES = 1_500_000  # stop reading after ~1.5 MB
-MAX_WORKERS = 4
+MAX_WORKERS = 4             # pages scraped in parallel for one claim
+MAX_CONCURRENT_PAGES = 8    # pages open at once across the whole run
+MIN_HOST_INTERVAL_S = 1.0   # politeness: at least this long between requests to one website
 USER_AGENT = retrieval.USER_AGENT
 
 # Text inside these tags is never evidence.
@@ -164,6 +168,24 @@ def allowed_by_robots(url: str) -> bool:
     return parser is not None and parser.can_fetch(USER_AGENT, url)
 
 
+# ---- rate limits -----------------------------------------------------------------------
+
+_page_slots = threading.BoundedSemaphore(MAX_CONCURRENT_PAGES)
+_host_next: dict[str, float] = {}
+_host_lock = threading.Lock()
+
+
+def _wait_for_host(url: str, clock=time.monotonic, sleep=time.sleep) -> None:
+    """Space out requests to the same website by MIN_HOST_INTERVAL_S."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    with _host_lock:
+        now = clock()
+        start = max(now, _host_next.get(host, 0.0))
+        _host_next[host] = start + MIN_HOST_INTERVAL_S
+    if start > now:
+        sleep(start - now)
+
+
 # ---- fetching -----------------------------------------------------------------------
 
 class _SafeRedirects(urllib.request.HTTPRedirectHandler):
@@ -196,7 +218,10 @@ def scrape_passage(url: str, claim: str, title: str = "") -> str:
         _count("blocked")
         return ""
     try:
-        paragraphs = extract_paragraphs(fetch_html(url))
+        with _page_slots:
+            _wait_for_host(url)
+            html = fetch_html(url)
+        paragraphs = extract_paragraphs(html)
     except Exception as e:
         _count("failed")
         logger.info("scrape failed for %s: %s: %s", url, type(e).__name__, e)

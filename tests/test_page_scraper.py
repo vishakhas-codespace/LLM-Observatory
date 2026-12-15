@@ -197,3 +197,15 @@ def test_pipeline_records_scraped_evidence(monkeypatch):
     nasa = next(e for e in evidence if "nasa" in e.domain)
     assert nasa.extraction == "page" and "named Eagle" in nasa.snippet
     assert len({e.domain for e in evidence}) == 2  # evidence from more than one website
+
+
+def test_requests_to_one_site_are_spaced_out():
+    ps._host_next.clear()
+    now = [100.0]
+    slept = []
+    clock = lambda: now[0]
+    sleep = lambda s: slept.append(round(s, 2))
+    ps._wait_for_host("https://site.com/a", clock, sleep)
+    ps._wait_for_host("https://site.com/b", clock, sleep)
+    ps._wait_for_host("https://other.org/c", clock, sleep)
+    assert slept == [ps.MIN_HOST_INTERVAL_S]  # only the second request to site.com waits
