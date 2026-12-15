@@ -117,7 +117,7 @@ footer .in{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 <div class="band" id="try" style="padding-top:28px;padding-bottom:0"><div class="in">
  <div class="try">
   <h2 style="margin-bottom:8px">Try it live</h2>
-  <p class="sub" style="margin:0 0 14px;font-size:15px">Paste an AI answer. The real pipeline splits it into claims, retrieves evidence and scores it. A run usually takes 15 to 40 seconds.</p>
+  <p class="sub" style="margin:0 0 14px;font-size:15px">Paste an AI answer. The real pipeline splits it into claims, retrieves evidence and scores it. A run usually takes 20 to 60 seconds, because every claim is searched on the web and the pages are read.</p>
   <textarea id="inp" aria-label="AI answer to analyse" placeholder="Paste an AI-generated answer here..."></textarea>
   <div class="cta"><button class="btn" id="go" type="button">Analyse</button><button class="btn g" id="smp" type="button">Use a sample answer</button></div>
   <div id="status" role="status" aria-live="polite"></div>
@@ -311,8 +311,8 @@ async function analyse(){
  const text=inp.value.trim();
  if(!text){say('Paste some text to analyse first.',true);return}
  go.disabled=true;$('smp').disabled=true;
- const t0=Date.now();say('Analysing... 0 s (usually 15 to 40 s)');
- timer=setInterval(()=>say(`Analysing... ${Math.round((Date.now()-t0)/1000)} s (usually 15 to 40 s)`),1000);
+ const t0=Date.now();say('Analysing... 0 s (usually 20 to 60 s)');
+ timer=setInterval(()=>say(`Analysing... ${Math.round((Date.now()-t0)/1000)} s (usually 20 to 60 s)`),1000);
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),150000);
  try{
   const res=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'response_verification',text}),signal:ctl.signal});
