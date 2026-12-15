@@ -8,6 +8,7 @@ Requests from the machine itself (localhost, no proxy) are not limited, so local
 development and tests are unaffected. Counters live in memory: a restart resets them,
 which is acceptable for a single small server. Set a limit to 0 to switch it off.
 """
+import ipaddress
 import os
 import threading
 import time
@@ -70,15 +71,32 @@ class RateLimiter:
 limiter = RateLimiter()
 
 
-def client_id(forwarded_for: Optional[str], peer: Optional[str]) -> str:
-    """The visitor's address. Behind Render's proxy the real address is the LAST
-    X-Forwarded-For entry (added by the proxy); earlier entries can be faked by the client."""
+def _public(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_global
+    except ValueError:
+        return False
+
+
+def client_id(forwarded_for: Optional[str], peer: Optional[str], true_client_ip: Optional[str] = None) -> str:
+    """The visitor's address.
+
+    Render runs behind Cloudflare, which sets True-Client-IP to the real visitor address
+    (a client cannot fake it); Render's own support recommends reading it. Without it,
+    X-Forwarded-For is read right to left, skipping private proxy addresses: Render only
+    appends to that header, so its left-most entries can be faked by the client.
+    """
+    if true_client_ip and true_client_ip.strip():
+        return true_client_ip.strip()
     if forwarded_for:
         parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        for address in reversed(parts):
+            if _public(address):
+                return address
         if parts:
-            return parts[-1]
+            return parts[0]
     return peer or "unknown"
 
 
-def is_local(forwarded_for: Optional[str], peer: Optional[str]) -> bool:
-    return not forwarded_for and (peer or "") in LOCAL_HOSTS
+def is_local(forwarded_for: Optional[str], peer: Optional[str], true_client_ip: Optional[str] = None) -> bool:
+    return not forwarded_for and not true_client_ip and (peer or "") in LOCAL_HOSTS

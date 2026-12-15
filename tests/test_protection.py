@@ -51,10 +51,22 @@ def test_per_day_and_site_caps(monkeypatch):
     assert rl.check("a") is None
 
 
-def test_real_address_is_the_last_forwarded_entry():
-    assert client_id("1.2.3.4, 9.9.9.9", "10.0.0.1") == "9.9.9.9"  # first entry can be faked
+def test_visitor_address_on_render():
+    # Cloudflare's True-Client-IP wins: it cannot be faked by the visitor
+    assert client_id("6.6.6.6, 9.9.9.9, 10.1.2.3", "10.0.0.1", "9.9.9.9") == "9.9.9.9"
+    # otherwise the right-most public X-Forwarded-For entry; private proxy hops are skipped
+    assert client_id("6.6.6.6, 9.9.9.9, 10.1.2.3", "10.0.0.1") == "9.9.9.9"
     assert client_id(None, "5.6.7.8") == "5.6.7.8"
     assert is_local(None, "127.0.0.1") and not is_local("1.2.3.4", "127.0.0.1")
+    assert not is_local(None, "127.0.0.1", "9.9.9.9")
+
+
+def test_visitors_behind_the_same_proxy_get_separate_limits(client):
+    body = {"mode": "response_verification", "text": "The sky is blue."}
+    for _ in range(5):
+        client.post("/analyze", json=body, headers={"True-Client-IP": "3.3.3.3", "X-Forwarded-For": "3.3.3.3, 10.0.0.9"})
+    assert client.post("/analyze", json=body, headers={"True-Client-IP": "4.4.4.4", "X-Forwarded-For": "4.4.4.4, 10.0.0.9"}).status_code == 200
+    assert client.post("/analyze", json=body, headers={"True-Client-IP": "3.3.3.3", "X-Forwarded-For": "3.3.3.3, 10.0.0.9"}).status_code == 429
 
 
 def test_analyze_returns_429_with_retry_after(client):

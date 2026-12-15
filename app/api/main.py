@@ -42,10 +42,11 @@ def build_metrics(raw: dict, total_s: float) -> RunMetrics:
 def limit_analyses(request: Request) -> None:
     """Per-visitor and whole-site limits on analyses (each one costs LLM and search quota)."""
     forwarded = request.headers.get("x-forwarded-for")
+    true_ip = request.headers.get("true-client-ip")
     peer = request.client.host if request.client else None
-    if is_local(forwarded, peer):
+    if is_local(forwarded, peer, true_ip):
         return
-    refused = limiter.check(client_id(forwarded, peer))
+    refused = limiter.check(client_id(forwarded, peer, true_ip))
     if refused:
         message, retry_after = refused
         raise HTTPException(status_code=429, detail=message, headers={"Retry-After": str(retry_after)})
@@ -54,7 +55,7 @@ def limit_analyses(request: Request) -> None:
 def require_admin(request: Request, x_admin_key: Optional[str] = Header(default=None)) -> None:
     """Run history holds other people's text: only localhost or the ADMIN_KEY holder may list it."""
     forwarded = request.headers.get("x-forwarded-for")
-    if is_local(forwarded, request.client.host if request.client else None):
+    if is_local(forwarded, request.client.host if request.client else None, request.headers.get("true-client-ip")):
         return
     expected = os.getenv("ADMIN_KEY", "").strip()
     if not expected or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected):
